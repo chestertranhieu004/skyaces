@@ -18,7 +18,7 @@ const SUN_DIR := Vector3(0.45, 0.62, -0.64)
 var _wave_t := 0.0
 var _between := true
 var _dead_t := 0.0
-var _over_reason := ""
+var _over_reason := Player.CrashReason.GROUND
 
 
 func _ready() -> void:
@@ -33,24 +33,24 @@ func _ready() -> void:
 func go_to_menu() -> void:
 	get_tree().paused = false
 	_clear_world()
-	player.reset("runway")
+	player.reset(Game.StartMode.RUNWAY)
 	Game.state = Game.State.MENU
-	ui.show_screen("menu")
+	ui.show_screen(UI.Screen.MENU)
 
 
-func start_game(mode: String) -> void:
+func start_game(mode: Game.StartMode) -> void:
 	get_tree().paused = false
 	_clear_world()
 	Game.score = 0
 	Game.wave = 0
 	Game.kills = 0
-	_wave_t = first_wave_delay_runway if mode == "runway" else first_wave_delay_air
+	_wave_t = first_wave_delay_runway if mode == Game.StartMode.RUNWAY else first_wave_delay_air
 	_between = true
 	player.reset(mode)
 	Game.state = Game.State.PLAY
 	Game.camera.snap()
-	ui.show_screen("hud")
-	if mode == "runway":
+	ui.show_screen(UI.Screen.HUD)
+	if mode == Game.StartMode.RUNWAY:
 		Game.show_message("TĂNG GA (R) VÀ CẤT CÁNH!", "Máy bay địch sẽ xuất hiện sau ít phút", 4.0)
 	else:
 		Game.show_message("CHUẨN BỊ CHIẾN ĐẤU!", "", 3.0)
@@ -105,7 +105,7 @@ func _spawn_wave() -> void:
 	Game.show_message("ĐỢT %d: %d MÁY BAY ĐỊCH ĐANG TỚI!" % [Game.wave, n], "Xem radar ở góc dưới bên phải", 3.5)
 
 
-func _on_player_crashed(reason: String) -> void:
+func _on_player_crashed(reason: Player.CrashReason) -> void:
 	_over_reason = reason
 	_dead_t = 3.2
 	Game.state = Game.State.DEAD
@@ -114,7 +114,12 @@ func _on_player_crashed(reason: String) -> void:
 func _end_game() -> void:
 	Game.state = Game.State.OVER
 	var new_best := Game.save_best()
-	var titles := {"shot": "MÁY BAY BỊ BẮN HẠ", "collision": "VA CHẠM TRÊN KHÔNG", "water": "RƠI XUỐNG NƯỚC", "ground": "RƠI MÁY BAY"}
+	var titles := {
+		Player.CrashReason.SHOT: "MÁY BAY BỊ BẮN HẠ",
+		Player.CrashReason.COLLISION: "VA CHẠM TRÊN KHÔNG",
+		Player.CrashReason.WATER: "RƠI XUỐNG NƯỚC",
+		Player.CrashReason.GROUND: "RƠI MÁY BAY",
+	}
 	var text := "Điểm: %d  ·  Hạ được: %d máy bay  ·  Đến đợt %d\n" % [Game.score, Game.kills, Game.wave]
 	text += "KỶ LỤC MỚI!" if new_best else "Kỷ lục: %d" % Game.best
 	ui.show_game_over(titles.get(_over_reason, "KẾT THÚC"), text)
@@ -124,11 +129,11 @@ func set_paused(on: bool) -> void:
 	if on and Game.state == Game.State.PLAY:
 		Game.state = Game.State.PAUSE
 		get_tree().paused = true
-		ui.show_screen("pause")
+		ui.show_screen(UI.Screen.PAUSE)
 	elif not on and Game.state == Game.State.PAUSE:
 		Game.state = Game.State.PLAY
 		get_tree().paused = false
-		ui.show_screen("hud")
+		ui.show_screen(UI.Screen.HUD)
 
 
 func _unhandled_input(event: InputEvent) -> void:

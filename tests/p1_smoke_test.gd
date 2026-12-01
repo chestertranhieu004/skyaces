@@ -27,7 +27,7 @@ func _ready() -> void:
 	var p: Player = Game.player
 	_check("A_player_trails", p.get_node_or_null("Trail_smoke") != null and p.get_node_or_null("Trail_fire") != null)
 
-	main.start_game("air")
+	main.start_game(Game.StartMode.AIR)
 	await _frames(2)
 
 	# B1: hết đợt khi động cơ cháy -> không hồi máu
@@ -39,7 +39,7 @@ func _ready() -> void:
 	_check("B1_no_heal_engine_out", p.health == 0.0, "hp=%.1f" % p.health)
 
 	# B2: hết đợt bình thường -> +25
-	main.start_game("air")
+	main.start_game(Game.StartMode.AIR)
 	await _frames(2)
 	p.health = 50.0
 	Game.wave = 1

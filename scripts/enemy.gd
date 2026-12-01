@@ -15,7 +15,9 @@ var dead := false
 var skill := 0.5
 var hit_center_local := Vector3.ZERO
 
-var _state := "attack"
+enum AIState { ATTACK, EVADE, EXTEND }
+
+var _state := AIState.ATTACK
 var _state_t := 0.0
 var _evade_dir := Vector3.ZERO
 var _fire_cd := 0.0
@@ -61,7 +63,7 @@ func hit(dmg: float, at: Vector3) -> void:
 	Game.effects.sparks(at)
 	Game.score += 10
 	Game.hit_marker = 0.15
-	if _state == "attack" and randf() < 0.3 * skill:
+	if _state == AIState.ATTACK and randf() < 0.3 * skill:
 		_start_evade()
 	if health <= 0.0:
 		falling = true
@@ -73,7 +75,7 @@ func hit(dmg: float, at: Vector3) -> void:
 
 
 func _start_evade() -> void:
-	_state = "evade"
+	_state = AIState.EVADE
 	_state_t = randf_range(1.5, 3.0)
 	var side := fwd.cross(Vector3.UP).normalized() * (1.0 if randf() < 0.5 else -1.0)
 	_evade_dir = side + fwd * 0.3
@@ -119,9 +121,9 @@ func _update_ai(dt: float) -> void:
 	var desired := lead_dir if P.alive else Vector3(fwd.x, 0, fwd.z).rotated(Vector3.UP, 0.3).normalized()
 
 	_state_t -= dt
-	if _state == "attack":
+	if _state == AIState.ATTACK:
 		if dist < 85.0 and P.alive:
-			_state = "extend"
+			_state = AIState.EXTEND
 			_state_t = randf_range(2.5, 4.5)
 			_evade_dir = (fwd + Vector3(randf_range(-0.5, 0.5), randf_range(0.0, 0.3), randf_range(-0.5, 0.5))).normalized()
 		elif P.alive and dist < 380.0:
@@ -131,7 +133,7 @@ func _update_ai(dt: float) -> void:
 	else:
 		desired = _evade_dir
 		if _state_t <= 0.0:
-			_state = "attack"
+			_state = AIState.ATTACK
 
 	# tránh mặt đất / giới hạn độ cao / vùng chiến sự
 	var ahead := position + fwd * speed * 3.0
@@ -147,7 +149,7 @@ func _update_ai(dt: float) -> void:
 	desired = desired.normalized()
 
 	# quay mũi về hướng mong muốn với tốc độ quay giới hạn
-	var max_turn := (0.5 + 0.45 * skill) * (1.25 if _state == "evade" else 1.0)
+	var max_turn := (0.5 + 0.45 * skill) * (1.25 if _state == AIState.EVADE else 1.0)
 	var ang := fwd.angle_to(desired)
 	_yaw_rate = 0.0
 	if ang > 1e-4:
@@ -178,7 +180,7 @@ func _update_ai(dt: float) -> void:
 	_fire_cd -= dt
 	_gun_heat = maxf(0.0, _gun_heat - dt * 0.5)
 	var aim := fwd.angle_to(lead_dir)
-	if P.alive and _state == "attack" and dist < 450.0 and aim < 0.1 and _gun_heat < 1.0 and _fire_cd <= 0.0:
+	if P.alive and _state == AIState.ATTACK and dist < 450.0 and aim < 0.1 and _gun_heat < 1.0 and _fire_cd <= 0.0:
 		_fire_cd = 0.11
 		_gun_heat += 0.11 / 1.3
 		var spread := 0.032 - 0.022 * skill
@@ -193,7 +195,7 @@ func _update_ai(dt: float) -> void:
 	if P.alive and dist < 7.5:
 		Game.effects.explosion(position, 1.2)
 		remove()
-		P.crash("collision")
+		P.crash(Player.CrashReason.COLLISION)
 
 
 func remove() -> void:

@@ -3,6 +3,7 @@ extends Node
 ## Truy cập từ bất kỳ script nào: Game.player, Game.world, Game.show_message(...)
 
 enum State { MENU, PLAY, PAUSE, DEAD, OVER }
+enum StartMode { RUNWAY, AIR }   ## cất cánh từ đường băng / bắt đầu trên không
 
 signal message(text: String, sub: String, duration: float)
 

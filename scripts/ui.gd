@@ -3,7 +3,9 @@ extends CanvasLayer
 ## Giao diện: HUD (số liệu bay, điểm, máu, nhiệt súng, thông báo) và các màn hình
 ## menu chính / tạm dừng / kết thúc. Bố cục chỉnh trong scenes/ui.tscn.
 
-signal start_requested(mode: String)
+enum Screen { MENU, HUD, PAUSE, OVER }
+
+signal start_requested(mode: Game.StartMode)
 signal resume_requested
 signal quit_requested
 
@@ -19,10 +21,10 @@ var _hp_fill: StyleBoxFlat
 
 
 func _ready() -> void:
-	%BtnRunway.pressed.connect(func() -> void: start_requested.emit("runway"))
-	%BtnAir.pressed.connect(func() -> void: start_requested.emit("air"))
-	%BtnAgainRunway.pressed.connect(func() -> void: start_requested.emit("runway"))
-	%BtnAgainAir.pressed.connect(func() -> void: start_requested.emit("air"))
+	%BtnRunway.pressed.connect(func() -> void: start_requested.emit(Game.StartMode.RUNWAY))
+	%BtnAir.pressed.connect(func() -> void: start_requested.emit(Game.StartMode.AIR))
+	%BtnAgainRunway.pressed.connect(func() -> void: start_requested.emit(Game.StartMode.RUNWAY))
+	%BtnAgainAir.pressed.connect(func() -> void: start_requested.emit(Game.StartMode.AIR))
 	%BtnResume.pressed.connect(func() -> void: resume_requested.emit())
 	%BtnQuit.pressed.connect(func() -> void: quit_requested.emit())
 	%BtnMenu.pressed.connect(func() -> void: quit_requested.emit())
@@ -42,16 +44,15 @@ func _fill(c: Color) -> StyleBoxFlat:
 	return s
 
 
-## name: "menu" | "hud" | "pause" | "over"
-func show_screen(screen: String) -> void:
-	hud.visible = screen == "hud" or screen == "pause"
-	main_menu.visible = screen == "menu"
-	pause_menu.visible = screen == "pause"
-	game_over.visible = screen == "over"
+func show_screen(screen: Screen) -> void:
+	hud.visible = screen == Screen.HUD or screen == Screen.PAUSE
+	main_menu.visible = screen == Screen.MENU
+	pause_menu.visible = screen == Screen.PAUSE
+	game_over.visible = screen == Screen.OVER
 	match screen:
-		"menu": %BtnRunway.grab_focus()
-		"pause": %BtnResume.grab_focus()
-		"over": %BtnAgainRunway.grab_focus()
+		Screen.MENU: %BtnRunway.grab_focus()
+		Screen.PAUSE: %BtnResume.grab_focus()
+		Screen.OVER: %BtnAgainRunway.grab_focus()
 		_:
 			var f := get_viewport().gui_get_focus_owner()
 			if f:
@@ -61,7 +62,7 @@ func show_screen(screen: String) -> void:
 func show_game_over(title: String, text: String) -> void:
 	%OverTitle.text = title
 	%OverText.text = text
-	show_screen("over")
+	show_screen(Screen.OVER)
 
 
 func _on_message(text: String, sub: String, duration: float) -> void:

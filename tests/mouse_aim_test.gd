@@ -32,7 +32,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check("A_aim_registered", Game.aim != null)
 	Game.aim.sensitivity = 0.0   # bỏ qua chuột thật khi đang test
-	main.start_game("air")
+	main.start_game(Game.StartMode.AIR)
 	main._wave_t = 999.0
 	var p: Player = Game.player
 	await _fly(0.5)

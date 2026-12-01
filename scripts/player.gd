@@ -3,7 +3,9 @@ extends Node3D
 ## Máy bay người chơi: vật lý bay (lực đẩy, lực nâng theo góc tấn, lực cản, thất tốc),
 ## lăn bánh / cất hạ cánh với càng đuôi, hai khẩu súng máy có quá nhiệt.
 
-signal crashed(reason: String)
+enum CrashReason { SHOT, COLLISION, WATER, GROUND }
+
+signal crashed(reason: CrashReason)
 
 # --- thông số khí động học (Sopwith Camel, đơn vị SI) ---
 @export var mass := 660.0
@@ -82,7 +84,7 @@ func forward() -> Vector3:
 	return basis.z
 
 
-func reset(mode: String) -> void:
+func reset(mode: Game.StartMode) -> void:
 	visible = true
 	vel = Vector3.ZERO
 	w = Vector3.ZERO
@@ -99,7 +101,7 @@ func reset(mode: String) -> void:
 	flash = 0.0
 	_smoke.emitting = false
 	_fire.emitting = false
-	if mode == "runway":
+	if mode == Game.StartMode.RUNWAY:
 		position = Vector3(0, World.FIELD_H + gear_h, -World.RUNWAY_LEN * 0.5 + 25.0)
 		basis = Basis.from_euler(Vector3(deg_to_rad(-10.0), 0, 0))
 		throttle = 0.0
@@ -262,7 +264,7 @@ func _ground_contact(dt: float) -> void:
 	var vs := vel.y
 	var sl := Vector2(Game.terrain_h(position.x + 4.0, position.z) - th, Game.terrain_h(position.x, position.z + 4.0) - th).length() / 4.0
 	if th < 0.4 or vs < -6.5 or absf(e.z) > deg_to_rad(28.0) or e.x > deg_to_rad(16.0) or sl > 0.3 or speed > 55.0 or health <= 0.0:
-		crash("water" if th < 0.4 else "ground")
+		crash(CrashReason.WATER if th < 0.4 else CrashReason.GROUND)
 		return
 	if not on_ground and vs < -2.5:
 		Game.shake(0.25)
@@ -332,13 +334,13 @@ func damage(amount: float, at: Vector3) -> void:
 		Game.show_message("ĐỘNG CƠ BỐC CHÁY!", "Không thể cứu vãn — máy bay đang rơi", 4.0)
 
 
-func crash(reason: String) -> void:
+func crash(reason: CrashReason) -> void:
 	if not alive:
 		return
 	alive = false
-	Game.effects.explosion(position, 1.4, reason == "water")
+	Game.effects.explosion(position, 1.4, reason == CrashReason.WATER)
 	visible = false
 	_smoke.emitting = false
 	_fire.emitting = false
 	Game.sfx.set_engine(0.0, 0.0, false)
-	crashed.emit("shot" if health <= 0.0 else reason)
+	crashed.emit(CrashReason.SHOT if health <= 0.0 else reason)
