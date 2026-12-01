@@ -33,7 +33,7 @@ func setup(pos: Vector3, dir: Vector3) -> void:
 	position = pos
 	fwd = dir.normalized()
 	vel = fwd * speed
-	skill = minf(1.0, 0.25 + Game.wave * 0.1)
+	skill = Game.balance.enemy_skill(Game.wave)
 	hit_center_local = visual.bounds.get_center()
 	_smoke = Game.effects.make_trail(self, Vector3(0, 0.3, 0.8), "smoke")
 	_fire = Game.effects.make_trail(self, Vector3(0, 0.3, 0.8), "fire")
@@ -159,7 +159,7 @@ func _update_ai(dt: float) -> void:
 		_yaw_rate = axis.y * step / dt
 	var t_bank := clampf(-_yaw_rate * 1.9, -1.35, 1.35)
 	bank += (t_bank - bank) * minf(1.0, dt * 2.5)
-	var t_speed := 44.0 + Game.wave * 1.2 - fwd.y * 18.0
+	var t_speed := Game.balance.enemy_base_speed + Game.wave * Game.balance.enemy_speed_per_wave - fwd.y * 18.0
 	speed += (t_speed - speed) * minf(1.0, dt * 0.6)
 	vel = fwd * speed
 	position += vel * dt
@@ -177,7 +177,7 @@ func _update_ai(dt: float) -> void:
 	_fire_cd -= dt
 	_gun_heat = maxf(0.0, _gun_heat - dt * 0.5)
 	var aim := fwd.angle_to(lead_dir)
-	if P.alive and _state == AIState.ATTACK and dist < 450.0 and aim < 0.1 and _gun_heat < 1.0 and _fire_cd <= 0.0:
+	if P.alive and _state == AIState.ATTACK and dist < Game.balance.enemy_fire_range and aim < 0.1 and _gun_heat < 1.0 and _fire_cd <= 0.0:
 		_fire_cd = 0.11
 		_gun_heat += 0.11 / 1.3
 		var spread := 0.032 - 0.022 * skill
@@ -189,7 +189,7 @@ func _update_ai(dt: float) -> void:
 			Game.sfx.enemy_gun(position.distance_to(Game.camera.global_position))
 
 	# va chạm trên không
-	if P.alive and dist < 7.5:
+	if P.alive and dist < Game.balance.collision_distance:
 		Game.effects.explosion(position, 1.2)
 		remove()
 		P.crash(Player.CrashReason.COLLISION)

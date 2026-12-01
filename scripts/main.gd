@@ -73,8 +73,8 @@ func _process(delta: float) -> void:
 					_wave_t = wave_break
 					var sub := "đợt tiếp theo sau %d giây" % int(wave_break)
 					if player.alive and not player.engine_out:
-						player.health = minf(100.0, player.health + 25.0)
-						sub = "+25 thân máy · " + sub
+						player.health = minf(100.0, player.health + Game.balance.wave_clear_heal)
+						sub = "+%d thân máy · " % int(Game.balance.wave_clear_heal) + sub
 					Game.show_message("HOÀN THÀNH ĐỢT %d!" % Game.wave, sub, 4.0)
 					Game.wave_cleared.emit(Game.wave)
 				_wave_t -= delta

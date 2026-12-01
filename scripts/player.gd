@@ -143,9 +143,9 @@ func _process(delta: float) -> void:
 			return
 	_guns(delta)
 	_damage_fx(delta)
-	repairing = on_ground and speed < 2.0 and Vector2(position.x, position.z).length() < 450.0 and health < 100.0 and not engine_out
+	repairing = on_ground and speed < 2.0 and Vector2(position.x, position.z).length() < Game.balance.repair_radius and health < 100.0 and not engine_out
 	if repairing:
-		health = minf(100.0, health + delta * 12.0)
+		health = minf(100.0, health + delta * Game.balance.repair_rate)
 	flash = maxf(0.0, flash - delta)
 	_rpm = lerpf(_rpm, 0.0 if engine_out else 6.0 + throttle * 60.0, minf(1.0, delta * 2.0))
 	visual.animate(_rpm, -c_y * 0.45, delta)

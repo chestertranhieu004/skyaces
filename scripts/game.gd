@@ -14,6 +14,8 @@ signal wave_cleared(wave: int)
 const BULLET_SPEED := 560.0
 const SAVE_PATH := "user://skyaces.cfg"
 
+var balance: GameBalance = preload("res://data/game_balance.tres")
+
 var state: State = State.MENU
 var world: World
 var player: Player
@@ -48,12 +50,12 @@ func reset_match() -> void:
 
 
 func _on_enemy_hit(_enemy: Enemy) -> void:
-	score += 10
+	score += balance.score_per_hit
 	hit_marker = 0.15
 
 
 func _on_enemy_killed(_enemy: Enemy) -> void:
-	var pts := 100 * wave
+	var pts := balance.score_per_kill_per_wave * wave
 	score += pts
 	kills += 1
 	show_message("ĐÃ HẠ 1 MÁY BAY ĐỊCH!", "+%d điểm" % pts, 2.0)

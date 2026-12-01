@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 						hit = true
 						break
 			elif Game.player.alive and seg_hits_sphere(a, b, Game.player.hit_center(), HIT_R * 0.85):
-				Game.player.damage(3.5 if Game.wave >= 4 else 2.5, b)
+				Game.player.damage(Game.balance.enemy_damage(Game.wave), b)
 				hit = true
 			if not hit:
 				var gh := Game.terrain_h(b.x, b.z)

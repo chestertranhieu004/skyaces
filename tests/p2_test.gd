@@ -77,6 +77,26 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check("G_wave_cleared_signal", cleared == [1], str(cleared))
 
+	# H: GameBalance được nạp và có hiệu lực
+	_check("H_balance_loaded", Game.balance != null and Game.balance.score_per_hit == 10 and is_equal_approx(Game.balance.enemy_damage(1), 2.5) and is_equal_approx(Game.balance.enemy_damage(4), 3.5))
+	main.start_game(Game.StartMode.AIR)
+	main._wave_t = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var old_hit := Game.balance.score_per_hit
+	Game.balance.score_per_hit = 50
+	var e2: Enemy = Game.enemies[0]
+	e2.hit(1.0, e2.position)
+	_check("H_balance_applies", Game.score == 50, "score=%d" % Game.score)
+	Game.balance.score_per_hit = old_hit
+	var hp0 := Game.player.health
+	Game.player.health = 40.0
+	for x in Game.enemies.duplicate():
+		x.remove()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("H_wave_heal", is_equal_approx(Game.player.health, 40.0 + Game.balance.wave_clear_heal), "hp=%.1f (trước %.1f)" % [Game.player.health, hp0])
+
 	main.go_to_menu()
 	_check("F_back_to_menu", Game.state == Game.State.MENU and ui.main_menu.visible)
 	print("[P2TEST] DONE fails=%d" % _fails)
