@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/cockpit_view.gd" id="1_ck"]
+[ext_resource type="PackedScene" path="res://assets/sopwith_camel_cockpit.glb" id="2_glb"]
+
+[node name="Cockpit" type="Node3D"]
+script = ExtResource("1_ck")
+
+[node name="Model" parent="." instance=ExtResource("2_glb")]

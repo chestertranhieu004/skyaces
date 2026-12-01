@@ -155,8 +155,7 @@ func _end_game() -> void:
 		Player.CrashReason.WATER: "RƠI XUỐNG NƯỚC",
 		Player.CrashReason.GROUND: "RƠI MÁY BAY",
 	}
-	var text := "Điểm: %d  ·  Hạ được: %d máy bay  ·  Đến đợt %d\n" % [Game.score, Game.kills, Game.wave]
-	text += "KỶ LỤC MỚI!" if new_best else "Kỷ lục: %d" % Game.best
+	var text := "Kỷ lục mới!" if new_best else ""   # điểm, số máy bay hạ, đợt: UI tự lấy từ Game
 	ui.show_game_over(titles.get(_over_reason, "KẾT THÚC"), text)
 
 

@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui.gd" id="1_ui"]
 [ext_resource type="Script" path="res://scripts/overlay.gd" id="2_overlay"]
+[ext_resource type="Script" path="res://scripts/hud_gauge.gd" id="3_gauge"]
 
 [node name="UI" type="CanvasLayer"]
 process_mode = 3
@@ -42,48 +43,53 @@ script = ExtResource("2_overlay")
 layout_mode = 1
 offset_left = 16.0
 offset_top = 16.0
-offset_right = 256.0
-offset_bottom = 170.0
+offset_right = 352.0
+offset_bottom = 268.0
 mouse_filter = 2
 
 [node name="VBox" type="VBoxContainer" parent="HUD/FlightPanel"]
 layout_mode = 2
+
+[node name="Gauges" type="HBoxContainer" parent="HUD/FlightPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="SpeedGauge" type="Control" parent="HUD/FlightPanel/VBox/Gauges"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_gauge")
+max_value = 300.0
+major_step = 50.0
+minor_step = 10.0
+label_step = 100.0
+warn_below = 72.0
+
+[node name="AltGauge" type="Control" parent="HUD/FlightPanel/VBox/Gauges"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 150)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_gauge")
+unit = "km"
+max_value = 3000.0
+major_step = 500.0
+minor_step = 100.0
+label_step = 1000.0
+label_div = 1000.0
+readout_suffix = " m"
 
 [node name="Grid" type="GridContainer" parent="HUD/FlightPanel/VBox"]
 layout_mode = 2
 theme_override_constants/h_separation = 18
 columns = 2
 
-[node name="K1" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
-layout_mode = 2
-theme_type_variation = &"HudKey"
-text = "TỐC ĐỘ"
-
-[node name="Speed" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"HudValue"
-text = "0 km/h"
-horizontal_alignment = 2
-
-[node name="K2" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
-layout_mode = 2
-theme_type_variation = &"HudKey"
-text = "ĐỘ CAO"
-
-[node name="Alt" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"HudValue"
-text = "0 m"
-horizontal_alignment = 2
-
 [node name="K3" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
 layout_mode = 2
 theme_type_variation = &"HudKey"
-text = "LÊN / XUỐNG"
+text = "Lên / xuống"
 
 [node name="Vs" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
 unique_name_in_owner = true
@@ -96,7 +102,7 @@ horizontal_alignment = 2
 [node name="K4" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
 layout_mode = 2
 theme_type_variation = &"HudKey"
-text = "TẢI TRỌNG"
+text = "Tải trọng"
 
 [node name="GLoad" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
 unique_name_in_owner = true
@@ -114,7 +120,7 @@ theme_override_constants/separation = 8
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
 theme_type_variation = &"HudKey"
-text = "GA"
+text = "Ga"
 
 [node name="Throttle" type="ProgressBar" parent="HUD/FlightPanel/VBox/ThrottleRow"]
 unique_name_in_owner = true
@@ -154,7 +160,7 @@ columns = 2
 [node name="K1" type="Label" parent="HUD/CombatPanel/Grid"]
 layout_mode = 2
 theme_type_variation = &"HudKey"
-text = "ĐIỂM"
+text = "Điểm"
 
 [node name="Score" type="Label" parent="HUD/CombatPanel/Grid"]
 unique_name_in_owner = true
@@ -167,7 +173,7 @@ horizontal_alignment = 2
 [node name="K2" type="Label" parent="HUD/CombatPanel/Grid"]
 layout_mode = 2
 theme_type_variation = &"HudKey"
-text = "ĐỢT"
+text = "Đợt"
 
 [node name="Wave" type="Label" parent="HUD/CombatPanel/Grid"]
 unique_name_in_owner = true
@@ -180,7 +186,7 @@ horizontal_alignment = 2
 [node name="K3" type="Label" parent="HUD/CombatPanel/Grid"]
 layout_mode = 2
 theme_type_variation = &"HudKey"
-text = "ĐỊCH CÒN"
+text = "Địch còn"
 
 [node name="Enemies" type="Label" parent="HUD/CombatPanel/Grid"]
 unique_name_in_owner = true
@@ -193,7 +199,7 @@ horizontal_alignment = 2
 [node name="K4" type="Label" parent="HUD/CombatPanel/Grid"]
 layout_mode = 2
 theme_type_variation = &"HudKey"
-text = "KỶ LỤC"
+text = "Kỷ lục"
 
 [node name="Best" type="Label" parent="HUD/CombatPanel/Grid"]
 unique_name_in_owner = true
@@ -226,7 +232,7 @@ theme_override_constants/separation = 8
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 theme_type_variation = &"HudKey"
-text = "THÂN MÁY"
+text = "Thân máy"
 
 [node name="Health" type="ProgressBar" parent="HUD/StatusPanel/VBox/HealthRow"]
 unique_name_in_owner = true
@@ -253,7 +259,7 @@ theme_override_constants/separation = 8
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 theme_type_variation = &"HudKey"
-text = "NHIỆT SÚNG"
+text = "Nhiệt súng"
 
 [node name="Heat" type="ProgressBar" parent="HUD/StatusPanel/VBox/HeatRow"]
 unique_name_in_owner = true
@@ -290,8 +296,9 @@ mouse_filter = 2
 [node name="Message" type="Label" parent="HUD/MessageBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"Heading"
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 34
 horizontal_alignment = 1
 
 [node name="MessageSub" type="Label" parent="HUD/MessageBox"]
@@ -313,25 +320,27 @@ offset_left = -350.0
 offset_right = 350.0
 offset_bottom = 32.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.35, 0.28, 1)
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1, 0.38, 0.3, 1)
+theme_override_font_sizes/font_size = 34
 horizontal_alignment = 1
 
 [node name="Help" type="Label" parent="HUD"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -560.0
-offset_top = -34.0
-offset_right = 560.0
+offset_left = -600.0
+offset_top = -38.0
+offset_right = 600.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_type_variation = &"DimLabel"
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 15
 text = "Chuột: ngắm · Chuột trái: bắn · Lăn chuột: ga · Giữ chuột phải: nhìn quanh · T: bật/tắt ngắm chuột · C/V: góc nhìn · P: tạm dừng · M: tắt tiếng"
 horizontal_alignment = 1
 
@@ -350,151 +359,211 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+self_modulate = Color(1, 1, 1, 0.35)
 mouse_filter = 2
 theme_type_variation = &"DimRect"
 
-[node name="Center" type="CenterContainer" parent="MainMenu"]
+[node name="Sidebar" type="PanelContainer" parent="MainMenu"]
+unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
+anchors_preset = 9
 anchor_bottom = 1.0
-grow_horizontal = 2
+offset_right = 520.0
 grow_vertical = 2
+theme_type_variation = &"Sidebar"
 
-[node name="Card" type="PanelContainer" parent="MainMenu/Center"]
-custom_minimum_size = Vector2(760, 0)
+[node name="VBox" type="VBoxContainer" parent="MainMenu/Sidebar"]
 layout_mode = 2
-theme_type_variation = &"Card"
+theme_override_constants/separation = 6
 
-[node name="VBox" type="VBoxContainer" parent="MainMenu/Center/Card"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Kicker" type="Label" parent="MainMenu/Center/Card/VBox"]
+[node name="Kicker" type="Label" parent="MainMenu/Sidebar/VBox"]
 layout_mode = 2
 theme_type_variation = &"Kicker"
-text = "MÔ PHỎNG KHÔNG CHIẾN · MẶT TRẬN PHÍA TÂY 1917"
+text = "Không chiến trên Mặt trận phía Tây, 1917"
 
-[node name="Title" type="Label" parent="MainMenu/Center/Card/VBox"]
+[node name="Title" type="Label" parent="MainMenu/Sidebar/VBox"]
 layout_mode = 2
 theme_type_variation = &"Title"
 text = "SKY ACES"
 
-[node name="Sub" type="Label" parent="MainMenu/Center/Card/VBox"]
+[node name="Sub" type="Label" parent="MainMenu/Sidebar/VBox"]
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 theme_type_variation = &"DimLabel"
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 17
 text = "Ngồi vào buồng lái chiếc Sopwith Camel, cất cánh từ sân bay dã chiến và bắn hạ từng đợt máy bay địch. Hạ cánh về sân bay để sửa chữa."
 autowrap_mode = 3
 
-[node name="Sep1" type="HSeparator" parent="MainMenu/Center/Card/VBox"]
+[node name="Gap" type="Control" parent="MainMenu/Sidebar/VBox"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
+mouse_filter = 2
 
-[node name="Controls" type="GridContainer" parent="MainMenu/Center/Card/VBox"]
+[node name="Buttons" type="VBoxContainer" parent="MainMenu/Sidebar/VBox"]
 layout_mode = 2
-theme_override_constants/h_separation = 24
-theme_override_constants/v_separation = 4
+theme_override_constants/separation = 4
+
+[node name="BtnRunway" type="Button" parent="MainMenu/Sidebar/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Cất cánh từ đường băng"
+alignment = 0
+
+[node name="Gap2" type="Control" parent="MainMenu/Sidebar/VBox/Buttons"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BtnAir" type="Button" parent="MainMenu/Sidebar/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ButtonAlt"
+text = "Bắt đầu trên không"
+alignment = 0
+
+[node name="BtnGuide" type="Button" parent="MainMenu/Sidebar/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ButtonAlt"
+text = "Hướng dẫn điều khiển"
+alignment = 0
+
+[node name="BtnQuality" type="Button" parent="MainMenu/Sidebar/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ButtonAlt"
+text = "Đồ hoạ: Cao"
+alignment = 0
+
+[node name="BtnExit" type="Button" parent="MainMenu/Sidebar/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ButtonAlt"
+text = "Thoát game"
+alignment = 0
+
+[node name="Fill" type="Control" parent="MainMenu/Sidebar/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="MenuBest" type="Label" parent="MainMenu/Sidebar/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Kỷ lục: 0 điểm"
+
+[node name="Guide" type="PanelContainer" parent="MainMenu"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -900.0
+offset_top = -190.0
+offset_right = -64.0
+offset_bottom = 190.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_type_variation = &"Card"
+
+[node name="VBox" type="VBoxContainer" parent="MainMenu/Guide"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="MainMenu/Guide/VBox"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Điều khiển"
+
+[node name="Controls" type="GridContainer" parent="MainMenu/Guide/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 6
 columns = 2
 
-[node name="K1" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="K1" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 text = "Di chuột"
 
-[node name="D1" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="D1" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 text = "Ngắm: máy bay tự bay theo vòng ngắm (T bật/tắt)"
 
-[node name="K2" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="K2" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 text = "W / S · A / D  ·  ↑ ↓ ← →"
 
-[node name="D2" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="D2" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 text = "Lái tay: chúi/ngóc mũi · nghiêng cánh (ghi đè chuột)"
 
-[node name="K3" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="K3" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 text = "Q / E  ·  LB / RB"
 
-[node name="D3" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="D3" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 text = "Bánh lái hướng (lái trên mặt đất)"
 
-[node name="K4" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="K4" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 text = "R / F  ·  Shift  ·  lăn chuột  ·  RT / LT"
 
-[node name="D4" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="D4" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 text = "Tăng / giảm ga"
 
-[node name="K5" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="K5" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 text = "Chuột trái  ·  Space  ·  A"
 
-[node name="D5" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="D5" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 text = "Bắn 2 khẩu súng máy Vickers"
 
-[node name="K6" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="K6" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 text = "B  ·  nút B"
 
-[node name="D6" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="D6" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 text = "Phanh (trên mặt đất)"
 
-[node name="K7" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="K7" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 text = "C · V · giữ chuột phải"
 
-[node name="D7" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+[node name="D7" type="Label" parent="MainMenu/Guide/VBox/Controls"]
 layout_mode = 2
 text = "Đổi góc nhìn · nhìn sau · nhìn quanh"
 
-[node name="Sep2" type="HSeparator" parent="MainMenu/Center/Card/VBox"]
+[node name="Sep" type="HSeparator" parent="MainMenu/Guide/VBox"]
 layout_mode = 2
 
-[node name="Tip" type="Label" parent="MainMenu/Center/Card/VBox"]
+[node name="Tip" type="Label" parent="MainMenu/Guide/VBox"]
+custom_minimum_size = Vector2(700, 0)
 layout_mode = 2
 theme_type_variation = &"DimLabel"
-theme_override_font_sizes/font_size = 13
 text = "Mẹo: tăng ga tối đa (lăn chuột lên hoặc R), đợi tốc độ trên ~90 km/h rồi đưa chuột lên để cất cánh. Khi bay, chỉ cần đặt vòng ngắm vào chỗ muốn tới. Bay quá chậm sẽ bị thất tốc."
 autowrap_mode = 3
 
-[node name="Buttons" type="HBoxContainer" parent="MainMenu/Center/Card/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="BtnRunway" type="Button" parent="MainMenu/Center/Card/VBox/Buttons"]
+[node name="BtnGuideClose" type="Button" parent="MainMenu/Guide/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "CẤT CÁNH TỪ ĐƯỜNG BĂNG"
-
-[node name="BtnAir" type="Button" parent="MainMenu/Center/Card/VBox/Buttons"]
-unique_name_in_owner = true
-layout_mode = 2
+size_flags_horizontal = 0
 theme_type_variation = &"ButtonAlt"
-text = "BẮT ĐẦU TRÊN KHÔNG"
-
-[node name="BtnQuality" type="Button" parent="MainMenu/Center/Card/VBox/Buttons"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"ButtonAlt"
-text = "ĐỒ HOẠ: CAO"
-
-[node name="BtnExit" type="Button" parent="MainMenu/Center/Card/VBox/Buttons"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"ButtonAlt"
-text = "THOÁT"
+text = "Đóng hướng dẫn"
 
 [node name="PauseMenu" type="Control" parent="."]
 visible = false
@@ -524,41 +593,58 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Card" type="PanelContainer" parent="PauseMenu/Center"]
-custom_minimum_size = Vector2(480, 0)
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 theme_type_variation = &"Card"
 
 [node name="VBox" type="VBoxContainer" parent="PauseMenu/Center/Card"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="PauseMenu/Center/Card/VBox"]
 layout_mode = 2
 theme_type_variation = &"Heading"
-text = "TẠM DỪNG"
-horizontal_alignment = 1
+text = "Tạm dừng"
 
-[node name="Buttons" type="HBoxContainer" parent="PauseMenu/Center/Card/VBox"]
+[node name="Gap" type="Control" parent="PauseMenu/Center/Card/VBox"]
+custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
+mouse_filter = 2
 
-[node name="BtnResume" type="Button" parent="PauseMenu/Center/Card/VBox/Buttons"]
+[node name="BtnResume" type="Button" parent="PauseMenu/Center/Card/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "TIẾP TỤC BAY"
+text = "Tiếp tục bay"
+alignment = 0
 
-[node name="BtnQualityPause" type="Button" parent="PauseMenu/Center/Card/VBox/Buttons"]
+[node name="Gap2" type="Control" parent="PauseMenu/Center/Card/VBox"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BtnQualityPause" type="Button" parent="PauseMenu/Center/Card/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ButtonAlt"
-text = "ĐỒ HOẠ: CAO"
+text = "Đồ hoạ: Cao"
+alignment = 0
 
-[node name="BtnQuit" type="Button" parent="PauseMenu/Center/Card/VBox/Buttons"]
+[node name="BtnQuit" type="Button" parent="PauseMenu/Center/Card/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ButtonAlt"
-text = "VỀ MÀN HÌNH CHÍNH"
+text = "Về màn hình chính"
+alignment = 0
+
+[node name="Gap3" type="Control" parent="PauseMenu/Center/Card/VBox"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Hint" type="Label" parent="PauseMenu/Center/Card/VBox"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Nhấn P hoặc Esc để bay tiếp"
 
 [node name="GameOver" type="Control" parent="."]
 visible = false
@@ -588,28 +674,113 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Card" type="PanelContainer" parent="GameOver/Center"]
-custom_minimum_size = Vector2(540, 0)
+custom_minimum_size = Vector2(660, 0)
 layout_mode = 2
 theme_type_variation = &"Card"
 
 [node name="VBox" type="VBoxContainer" parent="GameOver/Center/Card"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
 [node name="OverTitle" type="Label" parent="GameOver/Center/Card/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Heading"
-text = "MÁY BAY BỊ BẮN HẠ"
+theme_override_font_sizes/font_size = 52
+text = "Máy bay bị bắn hạ"
 horizontal_alignment = 1
 
 [node name="OverText" type="Label" parent="GameOver/Center/Card/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DimLabel"
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"Kicker"
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="Stats" type="HBoxContainer" parent="GameOver/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Score" type="VBoxContainer" parent="GameOver/Center/Card/VBox/Stats"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Value" type="Label" parent="GameOver/Center/Card/VBox/Stats/Score"]
+layout_mode = 2
+theme_type_variation = &"HudValue"
+theme_override_font_sizes/font_size = 40
+text = "0"
+horizontal_alignment = 1
+
+[node name="Key" type="Label" parent="GameOver/Center/Card/VBox/Stats/Score"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+theme_override_font_sizes/font_size = 14
+text = "Điểm"
+horizontal_alignment = 1
+
+[node name="Kills" type="VBoxContainer" parent="GameOver/Center/Card/VBox/Stats"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Value" type="Label" parent="GameOver/Center/Card/VBox/Stats/Kills"]
+layout_mode = 2
+theme_type_variation = &"HudValue"
+theme_override_font_sizes/font_size = 40
+text = "0"
+horizontal_alignment = 1
+
+[node name="Key" type="Label" parent="GameOver/Center/Card/VBox/Stats/Kills"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+theme_override_font_sizes/font_size = 14
+text = "Máy bay hạ được"
+horizontal_alignment = 1
+
+[node name="Wave" type="VBoxContainer" parent="GameOver/Center/Card/VBox/Stats"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Value" type="Label" parent="GameOver/Center/Card/VBox/Stats/Wave"]
+layout_mode = 2
+theme_type_variation = &"HudValue"
+theme_override_font_sizes/font_size = 40
+text = "0"
+horizontal_alignment = 1
+
+[node name="Key" type="Label" parent="GameOver/Center/Card/VBox/Stats/Wave"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+theme_override_font_sizes/font_size = 14
+text = "Đến đợt"
+horizontal_alignment = 1
+
+[node name="Best" type="VBoxContainer" parent="GameOver/Center/Card/VBox/Stats"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Value" type="Label" parent="GameOver/Center/Card/VBox/Stats/Best"]
+layout_mode = 2
+theme_type_variation = &"HudValue"
+theme_override_font_sizes/font_size = 40
+text = "0"
+horizontal_alignment = 1
+
+[node name="Key" type="Label" parent="GameOver/Center/Card/VBox/Stats/Best"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+theme_override_font_sizes/font_size = 14
+text = "Kỷ lục"
+horizontal_alignment = 1
+
+[node name="Sep" type="HSeparator" parent="GameOver/Center/Card/VBox"]
+layout_mode = 2
 
 [node name="Buttons" type="HBoxContainer" parent="GameOver/Center/Card/VBox"]
 layout_mode = 2
@@ -619,16 +790,19 @@ alignment = 1
 [node name="BtnAgainRunway" type="Button" parent="GameOver/Center/Card/VBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "BAY LẠI TỪ ĐƯỜNG BĂNG"
+text = "Bay lại từ đường băng"
+alignment = 1
 
 [node name="BtnAgainAir" type="Button" parent="GameOver/Center/Card/VBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ButtonAlt"
-text = "BAY LẠI TRÊN KHÔNG"
+text = "Bay lại trên không"
+alignment = 1
 
 [node name="BtnMenu" type="Button" parent="GameOver/Center/Card/VBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ButtonAlt"
-text = "MENU"
+text = "Màn hình chính"
+alignment = 1

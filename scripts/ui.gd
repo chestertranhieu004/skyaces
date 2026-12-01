@@ -13,8 +13,12 @@ signal quit_requested
 @onready var main_menu: Control = $MainMenu
 @onready var pause_menu: Control = $PauseMenu
 @onready var game_over: Control = $GameOver
+@onready var _over_card: Control = $GameOver/Center/Card
+@onready var _stats: Control = $GameOver/Center/Card/VBox/Stats
 
 var _msg_t := 0.0
+var _help_t := 0.0   ## thời gian còn lại trước khi dòng hướng dẫn phím mờ đi
+var _screen := Screen.MENU
 var _time := 0.0
 var _heat_fill: StyleBoxFlat
 var _hp_fill: StyleBoxFlat
@@ -29,6 +33,8 @@ func _ready() -> void:
 	%BtnQuit.pressed.connect(func() -> void: quit_requested.emit())
 	%BtnMenu.pressed.connect(func() -> void: quit_requested.emit())
 	%BtnExit.pressed.connect(func() -> void: get_tree().quit())
+	%BtnGuide.pressed.connect(_show_guide.bind(true))
+	%BtnGuideClose.pressed.connect(_show_guide.bind(false))
 	%BtnQuality.pressed.connect(Game.cycle_quality)
 	%BtnQualityPause.pressed.connect(Game.cycle_quality)
 	Game.quality_changed.connect(func(_q: Game.Quality) -> void: _update_quality_text())
@@ -42,7 +48,8 @@ func _ready() -> void:
 
 
 func _update_quality_text() -> void:
-	var t: String = "ĐỒ HOẠ: " + Game.QUALITY_NAMES[Game.quality]
+	var q: String = Game.QUALITY_NAMES[Game.quality]
+	var t: String = "Đồ hoạ: " + q.left(1) + q.substr(1).to_lower()
 	%BtnQuality.text = t
 	%BtnQualityPause.text = t
 
@@ -55,23 +62,61 @@ func _fill(c: Color) -> StyleBoxFlat:
 
 
 func show_screen(screen: Screen) -> void:
+	if screen == Screen.HUD and (_screen == Screen.MENU or _screen == Screen.OVER):
+		_help_t = 10.0
+		%Help.modulate.a = 1.0
+	_screen = screen
 	hud.visible = screen == Screen.HUD or screen == Screen.PAUSE
 	main_menu.visible = screen == Screen.MENU
 	pause_menu.visible = screen == Screen.PAUSE
 	game_over.visible = screen == Screen.OVER
 	match screen:
-		Screen.MENU: %BtnRunway.grab_focus()
+		Screen.MENU:
+			_show_guide(false)
+			%MenuBest.text = "Kỷ lục: %d điểm" % Game.best
+			%MenuBest.visible = Game.best > 0
+			_reveal(%Sidebar, Vector2(-48.0, 0.0))
+			%BtnRunway.grab_focus()
 		Screen.PAUSE: %BtnResume.grab_focus()
-		Screen.OVER: %BtnAgainRunway.grab_focus()
+		Screen.OVER:
+			_reveal(_over_card, Vector2.ZERO)
+			%BtnAgainRunway.grab_focus()
 		_:
 			var f := get_viewport().gui_get_focus_owner()
 			if f:
 				f.release_focus()
 
 
+## Hiệu ứng xuất hiện duy nhất của menu: mờ dần vào, trượt nhẹ từ `from` (pixel) về chỗ cũ.
+func _reveal(c: Control, from: Vector2) -> void:
+	c.modulate.a = 0.0
+	var tw := create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(c, "modulate:a", 1.0, 0.35)
+	if from != Vector2.ZERO:
+		if not c.has_meta("rest_pos"):
+			c.set_meta("rest_pos", c.position)
+		var to: Vector2 = c.get_meta("rest_pos")
+		c.position = to + from
+		tw.tween_property(c, "position", to, 0.45)
+
+
+func _show_guide(on: bool) -> void:
+	%Guide.visible = on
+	if on:
+		%BtnGuideClose.grab_focus()
+	elif main_menu.visible and %BtnGuide.is_visible_in_tree():
+		%BtnGuide.grab_focus()
+
+
+## text: dòng phụ dưới tiêu đề (vd. "Kỷ lục mới!"); số liệu trận lấy trực tiếp từ Game.
 func show_game_over(title: String, text: String) -> void:
 	%OverTitle.text = title
 	%OverText.text = text
+	%OverText.visible = text != ""
+	_stats.get_node("Score/Value").text = str(Game.score)
+	_stats.get_node("Kills/Value").text = str(Game.kills)
+	_stats.get_node("Wave/Value").text = str(Game.wave)
+	_stats.get_node("Best/Value").text = str(Game.best)
 	show_screen(Screen.OVER)
 
 
@@ -89,12 +134,18 @@ func _process(delta: float) -> void:
 		_msg_t -= delta
 		if _msg_t <= 0.0:
 			create_tween().tween_property(%MessageBox, "modulate:a", 0.0, 0.4)
+	if _help_t > 0.0 and _screen == Screen.HUD:
+		_help_t -= delta
+		if _help_t <= 0.0:
+			create_tween().tween_property(%Help, "modulate:a", 0.0, 1.5)
 	if not hud.visible or Game.player == null:
 		return
 	var p := Game.player
 	var pos := p.position
-	%Speed.text = "%d km/h" % roundi(p.speed * 3.6)
-	%Alt.text = "%d m" % roundi(maxf(0.0, pos.y - p.gear_h))
+	# ở góc buồng lái, các đồng hồ trên táp-lô thay cho bảng số liệu bay góc trái
+	$HUD/FlightPanel.visible = not p.visual.is_cockpit_view()
+	%SpeedGauge.value = p.speed * 3.6
+	%AltGauge.value = maxf(0.0, pos.y - p.gear_h)
 	%Vs.text = "%+.1f m/s" % p.vel.y
 	%GLoad.text = "%.1f g" % p.gforce
 	%Throttle.value = p.throttle

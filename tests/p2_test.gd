@@ -102,7 +102,7 @@ func _ready() -> void:
 	Game.set_quality(Game.Quality.LOW)
 	var env: Environment = main.get_node("WorldEnvironment").environment
 	_check("I_low_applied", not env.glow_enabled and not main.get_node("Sun").shadow_enabled and get_viewport().msaa_3d == Viewport.MSAA_DISABLED and not main.get_node("World/Clouds").visible)
-	_check("I_button_text", ui.get_node("%BtnQuality").text == "ĐỒ HOẠ: THẤP", ui.get_node("%BtnQuality").text)
+	_check("I_button_text", ui.get_node("%BtnQuality").text == "Đồ hoạ: Thấp", ui.get_node("%BtnQuality").text)
 	var cfg := ConfigFile.new()
 	cfg.load(Game.SAVE_PATH)
 	_check("I_saved", int(cfg.get_value("settings", "quality", -1)) == Game.Quality.LOW)

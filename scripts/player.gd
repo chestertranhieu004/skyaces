@@ -344,3 +344,8 @@ func crash(reason: CrashReason) -> void:
 	_fire.emitting = false
 	Game.sfx.set_engine(0.0, 0.0, false)
 	crashed.emit(CrashReason.SHOT if health <= 0.0 else reason)
+
+
+## Tốc độ quay cánh quạt hiện tại (rad/s), dùng cho đồng hồ vòng tua trong buồng lái.
+func rpm_rad() -> float:
+	return _rpm

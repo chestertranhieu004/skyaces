@@ -58,7 +58,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Game.show_message("NGẮM BẰNG CHUỘT: " + ("BẬT" if enabled else "TẮT"), "" if enabled else "Điều khiển bằng bàn phím / tay cầm", 1.5)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and enabled and not Input.is_action_pressed("free_look"):
-		var rel: Vector2 = event.relative
+		var rel: Vector2 = event.screen_relative   # pixel màn hình thật, không phụ thuộc co giãn UI
 		aim_yaw = wrapf(aim_yaw - rel.x * sensitivity, -PI, PI)
 		var lim := deg_to_rad(max_pitch_deg)
 		aim_pitch = clampf(aim_pitch - rel.y * sensitivity, -lim, lim)

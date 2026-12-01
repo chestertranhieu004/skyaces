@@ -7,3 +7,4 @@
 script = ExtResource("1_player")
 
 [node name="Visual" parent="." instance=ExtResource("2_plane")]
+has_cockpit = true

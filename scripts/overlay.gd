@@ -6,7 +6,7 @@ const INK := Color(0.94, 0.89, 0.78, 0.9)
 const BRASS := Color(0.84, 0.66, 0.3)
 const RED := Color(1.0, 0.35, 0.28)
 const GREEN := Color(0.56, 0.82, 0.42)
-const PANEL := Color(0.07, 0.063, 0.047, 0.6)
+const PANEL := Color(0.12, 0.12, 0.08, 0.62)
 const COMPASS := {0: "B", 45: "ĐB", 90: "Đ", 135: "ĐN", 180: "N", 225: "TN", 270: "T", 315: "TB"}
 const RADAR_RANGE := 3000.0
 
@@ -14,7 +14,7 @@ var _font: Font
 
 
 func _ready() -> void:
-	_font = ThemeDB.fallback_font
+	_font = get_theme_default_font()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -53,9 +53,9 @@ func _draw() -> void:
 		var major := dd % 15 == 0
 		draw_line(Vector2(x, cy + 17), Vector2(x, cy + (6.0 if major else 11.0)), INK, 1.0)
 		if major:
-			_text(Vector2(x, cy - 5), COMPASS.get(dd, str(dd)), BRASS if COMPASS.has(dd) else INK, 12)
+			_text(Vector2(x, cy - 5), COMPASS.get(dd, str(dd)), BRASS if COMPASS.has(dd) else INK, 14)
 	draw_colored_polygon(PackedVector2Array([Vector2(cx, cy + 18), Vector2(cx - 6, cy + 26), Vector2(cx + 6, cy + 26)]), BRASS)
-	_text(Vector2(cx, cy + 36), "%03d°" % int(round(hdg)) , BRASS, 12)
+	_text(Vector2(cx, cy + 38), "%03d°" % int(round(hdg)), BRASS, 15)
 
 	if not p.alive:
 		return
@@ -125,7 +125,7 @@ func _draw() -> void:
 			for sg in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				draw_polyline(PackedVector2Array([s + Vector2(sg.x * r, sg.y * (r - k)), s + Vector2(sg.x * r, sg.y * r), s + Vector2(sg.x * (r - k), sg.y * r)]), col, lw)
 			if not e.falling:
-				_text(s + Vector2(0, r + 12), ("%d m" % d) if d < 1000.0 else ("%.1f km" % (d / 1000.0)), col, 12)
+				_text(s + Vector2(0, r + 12), ("%d m" % d) if d < 1000.0 else ("%.1f km" % (d / 1000.0)), col, 14)
 				if d < 900.0:
 					draw_rect(Rect2(s.x - 16, s.y - r - 9, 32, 4), Color(0, 0, 0, 0.5))
 					draw_rect(Rect2(s.x - 16, s.y - r - 9, 32 * clampf(e.health / 100.0, 0.0, 1.0), 4), col)
@@ -143,7 +143,7 @@ func _draw() -> void:
 			for i in tri.size():
 				tri[i] = ap + tri[i].rotated(ang)
 			draw_colored_polygon(tri, RED)
-			_text(ap - Vector2(cos(ang), sin(ang)) * 26.0, "%.1fkm" % (d / 1000.0), RED, 11)
+			_text(ap - Vector2(cos(ang), sin(ang)) * 26.0, "%.1f km" % (d / 1000.0), RED, 13)
 
 	# --- radar ---
 	var R := 78.0
@@ -163,7 +163,7 @@ func _draw() -> void:
 		if not e.dead:
 			_blip(rc, R, Vector2(e.position.x - pos.x, e.position.z - pos.z), fh, rg, Color(0.55, 0.55, 0.55) if e.falling else RED, 4.0 if e.position.y > pos.y + 100.0 else 3.0, false)
 	draw_colored_polygon(PackedVector2Array([rc + Vector2(0, -7), rc + Vector2(-5, 5), rc + Vector2(5, 5)]), BRASS)
-	_text(rc + Vector2(0, R + 10), "RADAR 3 km", Color(INK, 0.6), 10)
+	_text(rc + Vector2(0, -R - 10), "Radar 3 km", Color(INK, 0.75), 13)
 
 
 func _blip(rc: Vector2, R: float, d: Vector2, fh: Vector2, rg: Vector2, col: Color, sz: float, square: bool) -> void:

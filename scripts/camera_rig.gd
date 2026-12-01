@@ -6,6 +6,8 @@ extends Camera3D
 
 enum Mode { CHASE, COCKPIT, FAR }
 
+const COCKPIT_TILT := deg_to_rad(-8.0)   ## cúi nhìn nhẹ trong buồng lái để thấy hàng đồng hồ
+
 var mode: Mode = Mode.CHASE
 var look_yaw := 0.0
 var look_pitch := 0.0
@@ -36,8 +38,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action("free_look") and not event.is_echo():
 		dragging = event.is_pressed()
 	elif event is InputEventMouseMotion and dragging and Game.state == Game.State.PLAY:
-		look_yaw = clampf(look_yaw - event.relative.x * 0.006, -PI, PI)
-		look_pitch = clampf(look_pitch - event.relative.y * 0.006, -1.2, 1.2)
+		look_yaw = clampf(look_yaw - event.screen_relative.x * 0.006, -PI, PI)
+		look_pitch = clampf(look_pitch - event.screen_relative.y * 0.006, -1.2, 1.2)
 
 
 func _process(delta: float) -> void:
@@ -50,7 +52,7 @@ func _process(delta: float) -> void:
 		look_yaw *= exp(-delta * 4.0)
 		look_pitch *= exp(-delta * 4.0)
 	var ly := PI if Input.is_action_pressed("look_back") else look_yaw
-	p.visual.set_pilot_visible(true)
+	p.visual.set_cockpit_view(mode == Mode.COCKPIT and Game.state != Game.State.MENU and p.alive)
 
 	if Game.state == Game.State.MENU:
 		_orbit += delta * 0.12
@@ -68,10 +70,13 @@ func _process(delta: float) -> void:
 		return
 
 	if mode == Mode.COCKPIT:
-		p.visual.set_pilot_visible(false)
 		fov = lerpf(fov, 75.0, minf(1.0, delta * 5.0))
-		var cb := b * Basis(Vector3.UP, PI + ly) * Basis(Vector3.RIGHT, look_pitch)
-		global_transform = Transform3D(cb, p.transform * Player.COCKPIT_EYE)
+		var cb := b * Basis(Vector3.UP, PI + ly) * Basis(Vector3.RIGHT, look_pitch + COCKPIT_TILT)
+		var eye := Player.COCKPIT_EYE
+		if p.visual.cockpit:
+			eye = p.visual.cockpit.eye
+			p.visual.cockpit.update_from(p, delta)
+		global_transform = Transform3D(cb, p.transform * eye)
 	else:
 		var far := mode == Mode.FAR
 		var aiming := Game.aim != null and Game.aim.is_active()

@@ -11,6 +11,8 @@ const ENEMY_COLORS := {
 static var _enemy_mats := {}
 
 @export var enemy_livery := false
+## Chỉ máy bay người chơi: tạo buồng lái (scenes/cockpit.tscn) cho góc nhìn thứ nhất.
+@export var has_cockpit := false
 
 var prop_pivot: Node3D
 var rudder_pivot: Node3D
@@ -18,6 +20,9 @@ var blades: Node3D
 var pilot: Node3D
 var disc: MeshInstance3D
 var bounds := AABB()   ## khung bao của toàn bộ máy bay (hệ toạ độ của PlaneVisual)
+var cockpit: CockpitView
+var fuselage: Node3D
+var _cockpit_on := false
 
 var _disc_mat: StandardMaterial3D
 
@@ -37,6 +42,10 @@ func _ready() -> void:
 		var b2 := aabb_of(rud, rud.get_parent() as Node3D)
 		rudder_pivot = _make_pivot(rud, Vector3(0.0, b2.get_center().y, b2.end.z))
 	pilot = model.find_child("Pilot", true, false) as Node3D
+	fuselage = model.find_child("Fuselage", true, false) as Node3D
+	if has_cockpit:
+		cockpit = (load("res://scenes/cockpit.tscn") as PackedScene).instantiate() as CockpitView
+		add_child(cockpit)
 	if enemy_livery:
 		_apply_enemy_livery()
 
@@ -128,3 +137,20 @@ func animate(rpm: float, rudder: float, delta: float) -> void:
 func set_pilot_visible(v: bool) -> void:
 	if pilot:
 		pilot.visible = v
+
+
+## Bật/tắt góc buồng lái: ẩn phi công và thân kín, hiện thân khoét lỗ + nội thất.
+## Không có buồng lái (máy bay địch) thì chỉ ẩn phi công như trước.
+func is_cockpit_view() -> bool:
+	return _cockpit_on
+
+
+func set_cockpit_view(on: bool) -> void:
+	if on == _cockpit_on:
+		return
+	_cockpit_on = on
+	set_pilot_visible(not on)
+	if cockpit:
+		cockpit.visible = on
+		if fuselage:
+			fuselage.visible = not on
