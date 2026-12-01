@@ -13,6 +13,18 @@ var _ramp_dust: GradientTexture1D
 var _grow: CurveTexture
 var _dust_cooldown := 0.0
 
+# pool cho hiệu ứng nhỏ, xảy ra liên tục (tia lửa khi trúng đạn, bụi/nước khi đạn chạm đất):
+# dùng lại node + material thay vì tạo GPUParticles3D mới mỗi lần.
+const SPARK_POOL := 32
+const DUST_POOL := 8
+var _pool_root: Node3D
+var _sparks: Array[GPUParticles3D] = []
+var _dusts: Array[GPUParticles3D] = []
+var _sprays: Array[GPUParticles3D] = []
+var _spark_i := 0
+var _dust_i := 0
+var _spray_i := 0
+
 
 func _enter_tree() -> void:
 	Game.effects = self
@@ -21,8 +33,21 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	_pool_root = Node3D.new()
+	_pool_root.name = "Pool"
+	add_child(_pool_root)
+	var spark_pm := _pm(3, 9, Vector3.ZERO, 1.0, 0.4, 0.7, _ramp_fire, false)
+	var dust_pm := _pm(1, 6, Vector3(0, -4, 0), 2.0, 1.0, 3.0, _ramp_dust)
+	var spray_pm := _pm(1, 6, Vector3(0, -4, 0), 2.0, 1.0, 3.0, _ramp_spray)
+	for i in SPARK_POOL:
+		_sparks.append(_pooled(6, 0.3, _quad_add, spark_pm))
+	for i in DUST_POOL:
+		_dusts.append(_pooled(4, 0.9, _quad_mix, dust_pm))
+		_sprays.append(_pooled(4, 0.9, _quad_mix, spray_pm))
 	# chạy trước một lần (dưới mặt đất) để biên dịch shader, tránh giật lag lần nổ đầu
 	explosion(Vector3(0, -800, 0), 0.3, false, true)
+	sparks(Vector3(0, -800, 0))
+	dust(Vector3(0, -800, 0), false)
 
 
 ## Tạo texture/material dùng chung. Gọi trong _enter_tree để các node khác
@@ -134,15 +159,42 @@ func explosion(pos: Vector3, scale_: float = 1.0, water := false, silent := fals
 	Game.shake(clampf(1.2 - dist / 250.0, 0.0, 1.0) * s)
 
 
+func _pooled(amount: int, lifetime: float, quad: QuadMesh, pm: ParticleProcessMaterial) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = lifetime
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.process_material = pm
+	p.draw_pass_1 = quad
+	p.local_coords = false
+	p.emitting = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-80, -80, -80), Vector3(160, 160, 160))
+	_pool_root.add_child(p)
+	return p
+
+
+func _fire_pooled(p: GPUParticles3D, pos: Vector3) -> void:
+	p.global_position = pos
+	p.restart()
+
+
 func sparks(pos: Vector3) -> void:
-	_burst(pos, 6, 0.3, _quad_add, _pm(3, 9, Vector3.ZERO, 1.0, 0.4, 0.7, _ramp_fire, false))
+	_fire_pooled(_sparks[_spark_i], pos)
+	_spark_i = (_spark_i + 1) % _sparks.size()
 
 
 func dust(pos: Vector3, water: bool) -> void:
 	if _dust_cooldown > 0.0:
 		return
 	_dust_cooldown = 0.06
-	_burst(pos, 4, 0.9, _quad_mix, _pm(1, 6, Vector3(0, -4, 0), 2.0, 1.0, 3.0, _ramp_spray if water else _ramp_dust))
+	if water:
+		_fire_pooled(_sprays[_spray_i], pos)
+		_spray_i = (_spray_i + 1) % _sprays.size()
+	else:
+		_fire_pooled(_dusts[_dust_i], pos)
+		_dust_i = (_dust_i + 1) % _dusts.size()
 
 
 ## Vệt khói / lửa liên tục gắn vào máy bay (bật/tắt bằng .emitting).
@@ -170,4 +222,7 @@ func make_trail(parent: Node3D, offset: Vector3, kind: String) -> GPUParticles3D
 
 func clear() -> void:
 	for c in get_children():
-		c.queue_free()
+		if c != _pool_root:
+			c.queue_free()
+	for p: GPUParticles3D in _pool_root.get_children():
+		p.emitting = false

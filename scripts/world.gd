@@ -15,6 +15,7 @@ const ARENA_R := 5200.0       ## bán kính vùng chiến sự
 @export var terrain_seed := 1917
 @export var tree_count := 5200
 @export var cloud_clusters := 55
+@export var tree_view_distance := 3500.0   ## cây xa hơn khoảng này không được vẽ (theo từng khối 1.5 km)
 
 var heights := PackedFloat32Array()
 
@@ -173,6 +174,8 @@ func _build_terrain_mesh() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Terrain"
 	mi.mesh = mesh
+	# địa hình vẫn nhận bóng (máy bay, nhà) nhưng không tự đổ bóng: tránh vẽ lại 180k tam giác trong pass bóng
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 
@@ -282,6 +285,40 @@ func _multimesh(mesh: Mesh, items: Array, name_: String, shadows := false) -> vo
 	add_child(mmi)
 
 
+## Như _multimesh nhưng chia theo lưới `chunk` mét, mỗi khối có giới hạn tầm nhìn riêng.
+func _multimesh_chunked(mesh: Mesh, items: Array, name_: String, chunk: float, view_dist: float) -> void:
+	var groups := {}
+	for it in items:
+		var o: Vector3 = (it[0] as Transform3D).origin
+		var key := Vector2i(floori(o.x / chunk), floori(o.z / chunk))
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(it)
+	var root := Node3D.new()
+	root.name = name_
+	add_child(root)
+	for key: Vector2i in groups:
+		var list: Array = groups[key]
+		var center := Vector3((key.x + 0.5) * chunk, 0.0, (key.y + 0.5) * chunk)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = list.size()
+		for i in list.size():
+			var t: Transform3D = list[i][0]
+			t.origin -= center
+			mm.set_instance_transform(i, t)
+			mm.set_instance_color(i, list[i][1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.position = center
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = view_dist
+		mmi.visibility_range_end_margin = 300.0
+		root.add_child(mmi)
+
+
 func _vc_mat(flat := true) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
@@ -329,8 +366,8 @@ func _build_trees() -> void:
 	cone.height = 1.0
 	cone.radial_segments = 7
 	cone.material = _vc_mat()
-	_multimesh(sphere, round_trees, "TreesRound")
-	_multimesh(cone, cone_trees, "TreesConifer")
+	_multimesh_chunked(sphere, round_trees, "TreesRound", 1500.0, tree_view_distance)
+	_multimesh_chunked(cone, cone_trees, "TreesConifer", 1500.0, tree_view_distance)
 
 
 func _build_villages() -> void:

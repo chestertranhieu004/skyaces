@@ -45,6 +45,7 @@ environment = SubResource("Env")
 light_color = Color(1, 0.95, 0.86, 1)
 light_energy = 1.25
 shadow_enabled = true
+directional_shadow_mode = 1
 directional_shadow_max_distance = 220.0
 
 [node name="World" type="Node3D" parent="." unique_id=534426134]
