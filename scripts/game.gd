@@ -13,6 +13,7 @@ signal enemy_killed(enemy: Enemy)        ## máy bay địch bị bắn hạ
 signal wave_started(wave: int, count: int)
 signal wave_cleared(wave: int)
 signal quality_changed(quality: Quality)
+signal settings_changed                 ## âm lượng / độ nhạy chuột / đảo trục Y
 
 const BULLET_SPEED := 560.0
 const SAVE_PATH := "user://skyaces.cfg"
@@ -34,6 +35,10 @@ var wave := 0
 var kills := 0
 var best := 0
 var quality: Quality = Quality.HIGH
+var master_volume := 0.8      ## 0..1
+var mouse_sens := 1.0         ## hệ số nhân độ nhạy chuột (0.25..3)
+var invert_y := false
+var arena_timer := -1.0       ## giây đã ở ngoài vùng chiến sự (-1 = đang ở trong)
 var cam_shake := 0.0
 var hit_marker := 0.0
 
@@ -43,6 +48,10 @@ func _ready() -> void:
 	if cfg.load(SAVE_PATH) == OK:
 		best = int(cfg.get_value("score", "best", 0))
 		quality = clampi(int(cfg.get_value("settings", "quality", Quality.HIGH)), 0, 2) as Quality
+		master_volume = clampf(float(cfg.get_value("settings", "master_volume", master_volume)), 0.0, 1.0)
+		mouse_sens = clampf(float(cfg.get_value("settings", "mouse_sens", mouse_sens)), 0.25, 3.0)
+		invert_y = bool(cfg.get_value("settings", "invert_y", invert_y))
+	_apply_volume()
 	enemy_hit.connect(_on_enemy_hit)
 	enemy_killed.connect(_on_enemy_killed)
 
@@ -86,6 +95,23 @@ func set_quality(q: Quality) -> void:
 	quality_changed.emit(q)
 
 
+## Đổi cài đặt người chơi (giá trị nào truyền null thì giữ nguyên), áp dụng và lưu.
+func set_settings(volume: Variant = null, sens: Variant = null, inv_y: Variant = null) -> void:
+	if volume != null:
+		master_volume = clampf(volume, 0.0, 1.0)
+	if sens != null:
+		mouse_sens = clampf(sens, 0.25, 3.0)
+	if inv_y != null:
+		invert_y = inv_y
+	_apply_volume()
+	_save_cfg()
+	settings_changed.emit()
+
+
+func _apply_volume() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
+
+
 func cycle_quality() -> void:
 	set_quality(((quality + 1) % 3) as Quality)
 
@@ -95,6 +121,9 @@ func _save_cfg() -> void:
 	cfg.load(SAVE_PATH)
 	cfg.set_value("score", "best", best)
 	cfg.set_value("settings", "quality", int(quality))
+	cfg.set_value("settings", "master_volume", master_volume)
+	cfg.set_value("settings", "mouse_sens", mouse_sens)
+	cfg.set_value("settings", "invert_y", invert_y)
 	cfg.save(SAVE_PATH)
 
 

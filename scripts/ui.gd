@@ -36,6 +36,9 @@ func _ready() -> void:
 	%BtnGuide.pressed.connect(_show_guide.bind(true))
 	%BtnGuideClose.pressed.connect(_show_guide.bind(false))
 	%BtnQuality.pressed.connect(Game.cycle_quality)
+	%BtnSettings.pressed.connect(_open_settings)
+	%BtnSettingsPause.pressed.connect(_open_settings)
+	%Settings.closed.connect(_on_settings_closed)
 	%BtnQualityPause.pressed.connect(Game.cycle_quality)
 	Game.quality_changed.connect(func(_q: Game.Quality) -> void: _update_quality_text())
 	_update_quality_text()
@@ -66,6 +69,8 @@ func show_screen(screen: Screen) -> void:
 		_help_t = 10.0
 		%Help.modulate.a = 1.0
 	_screen = screen
+	%Settings.visible = false
+	$PauseMenu/Center.visible = true
 	hud.visible = screen == Screen.HUD or screen == Screen.PAUSE
 	main_menu.visible = screen == Screen.MENU
 	pause_menu.visible = screen == Screen.PAUSE
@@ -100,9 +105,24 @@ func _reveal(c: Control, from: Vector2) -> void:
 		tw.tween_property(c, "position", to, 0.45)
 
 
+func _open_settings() -> void:
+	_show_guide(false)
+	$PauseMenu/Center.visible = false   # tránh hai thẻ chồng lên nhau
+	%Settings.open()
+
+
+func _on_settings_closed() -> void:
+	$PauseMenu/Center.visible = true
+	if _screen == Screen.PAUSE:
+		%BtnSettingsPause.grab_focus()
+	elif _screen == Screen.MENU:
+		%BtnSettings.grab_focus()
+
+
 func _show_guide(on: bool) -> void:
 	%Guide.visible = on
 	if on:
+		%Settings.visible = false
 		%BtnGuideClose.grab_focus()
 	elif main_menu.visible and %BtnGuide.is_visible_in_tree():
 		%BtnGuide.grab_focus()
@@ -172,8 +192,9 @@ func _process(delta: float) -> void:
 			warn = "KÉO LÊN!"
 		elif p.stalled or (not p.on_ground and p.speed < 20.0):
 			warn = "THẤT TỐC"
-		elif Vector2(pos.x, pos.z).length() > World.ARENA_R:
-			warn = "RỜI VÙNG CHIẾN SỰ — QUAY LẠI"
+		elif Game.arena_timer >= 0.0:
+			var left := Game.balance.arena_grace_time - Game.arena_timer
+			warn = ("RỜI VÙNG CHIẾN SỰ — QUAY LẠI TRONG %d GIÂY" % ceili(left)) if left > 0.0 else "PHÁO PHÒNG KHÔNG ĐANG BẮN — QUAY LẠI!"
 		if p.repairing and _msg_t <= 0.0:
 			_on_message("ĐANG SỬA CHỮA… %d%%" % roundi(p.health), "", 0.3)
 	%Warning.text = warn

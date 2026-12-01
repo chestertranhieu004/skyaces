@@ -59,9 +59,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and enabled and not Input.is_action_pressed("free_look"):
 		var rel: Vector2 = event.screen_relative   # pixel màn hình thật, không phụ thuộc co giãn UI
-		aim_yaw = wrapf(aim_yaw - rel.x * sensitivity, -PI, PI)
+		var s := sensitivity * Game.mouse_sens
+		aim_yaw = wrapf(aim_yaw - rel.x * s, -PI, PI)
 		var lim := deg_to_rad(max_pitch_deg)
-		aim_pitch = clampf(aim_pitch - rel.y * sensitivity, -lim, lim)
+		aim_pitch = clampf(aim_pitch - rel.y * s * (-1.0 if Game.invert_y else 1.0), -lim, lim)
 
 
 ## Dự phòng: thêm các action nếu Input Map trong project.godot chưa có.

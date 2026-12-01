@@ -77,6 +77,7 @@ func start_game(mode: Game.StartMode) -> void:
 	get_tree().paused = false
 	_clear_world()
 	Game.reset_match()
+	Game.arena_timer = -1.0
 	_wave_t = first_wave_delay_runway if mode == Game.StartMode.RUNWAY else first_wave_delay_air
 	_between = true
 	player.reset(mode)
@@ -102,6 +103,7 @@ func _clear_world() -> void:
 func _process(delta: float) -> void:
 	match Game.state:
 		Game.State.PLAY:
+			_update_arena(delta)
 			if Game.active_enemies() == 0:
 				if not _between:
 					_between = true
@@ -120,6 +122,21 @@ func _process(delta: float) -> void:
 			_dead_t -= delta
 			if _dead_t <= 0.0:
 				_end_game()
+
+
+## Rời vùng chiến sự: đếm ngược `arena_grace_time` giây, sau đó bị pháo phòng không bắn.
+func _update_arena(delta: float) -> void:
+	var pos := player.position
+	if not player.alive or Vector2(pos.x, pos.z).length() <= World.ARENA_R:
+		Game.arena_timer = -1.0
+		return
+	var prev := Game.arena_timer
+	Game.arena_timer = maxf(Game.arena_timer, 0.0) + delta
+	var grace := Game.balance.arena_grace_time
+	if Game.arena_timer > grace:
+		# trừ máu theo từng giây (mỗi lần 1 phát trúng) để không dồn hiệu ứng mỗi khung hình
+		if floori(Game.arena_timer - grace) != floori(maxf(prev, grace) - grace) or prev <= grace:
+			player.damage(Game.balance.arena_damage_per_sec, pos + Vector3(randf_range(-6, 6), randf_range(-3, 3), randf_range(-6, 6)))
 
 
 func _spawn_wave() -> void:

@@ -11,6 +11,8 @@ extends Resource
 @export var wave_clear_heal := 25.0             ## máu hồi khi xong một đợt
 @export var repair_rate := 12.0                 ## máu/giây khi đứng yên ở sân bay
 @export var repair_radius := 450.0              ## bán kính vùng sửa chữa quanh sân bay (m)
+@export var arena_grace_time := 10.0            ## giây được phép ở ngoài vùng chiến sự
+@export var arena_damage_per_sec := 8.0         ## sát thương/giây sau đó (pháo phòng không)
 
 @export_group("Máy bay địch")
 @export var enemy_bullet_damage := 2.5          ## sát thương mỗi viên đạn địch
