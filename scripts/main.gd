@@ -1,0 +1,144 @@
+extends Node3D
+## Điều phối trận đấu: menu → bay → các đợt địch → rơi máy bay → kết thúc.
+## Node gốc chạy cả khi game tạm dừng (process_mode = Always) để xử lý phím P/Esc.
+
+const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
+const SUN_DIR := Vector3(0.45, 0.62, -0.64)
+
+@export var first_wave_delay_runway := 35.0
+@export var first_wave_delay_air := 6.0
+@export var wave_break := 10.0
+@export var max_enemies_per_wave := 7
+
+@onready var player: Player = $Player
+@onready var enemies_root: Node3D = $Enemies
+@onready var ui: UI = $UI
+@onready var sun: DirectionalLight3D = $Sun
+
+var _wave_t := 0.0
+var _between := true
+var _dead_t := 0.0
+var _over_reason := ""
+
+
+func _ready() -> void:
+	sun.look_at_from_position(SUN_DIR.normalized() * 100.0, Vector3.ZERO, Vector3.UP)
+	player.crashed.connect(_on_player_crashed)
+	ui.start_requested.connect(start_game)
+	ui.resume_requested.connect(func() -> void: set_paused(false))
+	ui.quit_requested.connect(go_to_menu)
+	go_to_menu()
+
+
+func go_to_menu() -> void:
+	get_tree().paused = false
+	_clear_world()
+	player.reset("runway")
+	Game.state = Game.State.MENU
+	ui.show_screen("menu")
+
+
+func start_game(mode: String) -> void:
+	get_tree().paused = false
+	_clear_world()
+	Game.score = 0
+	Game.wave = 0
+	Game.kills = 0
+	_wave_t = first_wave_delay_runway if mode == "runway" else first_wave_delay_air
+	_between = true
+	player.reset(mode)
+	Game.state = Game.State.PLAY
+	Game.camera.snap()
+	ui.show_screen("hud")
+	if mode == "runway":
+		Game.show_message("TĂNG GA (R) VÀ CẤT CÁNH!", "Máy bay địch sẽ xuất hiện sau ít phút", 4.0)
+	else:
+		Game.show_message("CHUẨN BỊ CHIẾN ĐẤU!", "", 3.0)
+
+
+func _clear_world() -> void:
+	for e in Game.enemies.duplicate():
+		e.remove()
+	Game.enemies.clear()
+	for c in enemies_root.get_children():
+		c.queue_free()
+	Game.bullets.clear()
+	Game.effects.clear()
+
+
+func _process(delta: float) -> void:
+	match Game.state:
+		Game.State.PLAY:
+			if Game.active_enemies() == 0:
+				if not _between:
+					_between = true
+					_wave_t = wave_break
+					player.health = minf(100.0, player.health + 25.0)
+					Game.show_message("HOÀN THÀNH ĐỢT %d!" % Game.wave, "+25 thân máy · đợt tiếp theo sau %d giây" % int(wave_break), 4.0)
+				_wave_t -= delta
+				if _wave_t <= 0.0:
+					_between = false
+					_spawn_wave()
+		Game.State.DEAD:
+			_dead_t -= delta
+			if _dead_t <= 0.0:
+				_end_game()
+
+
+func _spawn_wave() -> void:
+	Game.wave += 1
+	var n := mini(1 + Game.wave, max_enemies_per_wave)
+	var pp := player.position
+	var base := randf() * TAU
+	for i in n:
+		var a := base + (i - n * 0.5) * 0.18
+		var d := randf_range(1500.0, 2100.0)
+		var pos := Vector3(pp.x + sin(a) * d, 0.0, pp.z + cos(a) * d)
+		pos.y = maxf(Game.ground_h(pos.x, pos.z) + 250.0, maxf(pp.y, 350.0) + randf_range(-50.0, 250.0))
+		var dir := Vector3(pp.x - pos.x, 0.0, pp.z - pos.z).normalized()
+		var e: Enemy = ENEMY_SCENE.instantiate()
+		enemies_root.add_child(e)
+		e.setup(pos, dir)
+	Game.show_message("ĐỢT %d: %d MÁY BAY ĐỊCH ĐANG TỚI!" % [Game.wave, n], "Xem radar ở góc dưới bên phải", 3.5)
+
+
+func _on_player_crashed(reason: String) -> void:
+	_over_reason = reason
+	_dead_t = 3.2
+	Game.state = Game.State.DEAD
+
+
+func _end_game() -> void:
+	Game.state = Game.State.OVER
+	var new_best := Game.save_best()
+	var titles := {"shot": "MÁY BAY BỊ BẮN HẠ", "collision": "VA CHẠM TRÊN KHÔNG", "water": "RƠI XUỐNG NƯỚC", "ground": "RƠI MÁY BAY"}
+	var text := "Điểm: %d  ·  Hạ được: %d máy bay  ·  Đến đợt %d\n" % [Game.score, Game.kills, Game.wave]
+	text += "KỶ LỤC MỚI!" if new_best else "Kỷ lục: %d" % Game.best
+	ui.show_game_over(titles.get(_over_reason, "KẾT THÚC"), text)
+
+
+func set_paused(on: bool) -> void:
+	if on and Game.state == Game.State.PLAY:
+		Game.state = Game.State.PAUSE
+		get_tree().paused = true
+		ui.show_screen("pause")
+	elif not on and Game.state == Game.State.PAUSE:
+		Game.state = Game.State.PLAY
+		get_tree().paused = false
+		ui.show_screen("hud")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		if Game.state == Game.State.PLAY:
+			set_paused(true)
+		elif Game.state == Game.State.PAUSE:
+			set_paused(false)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("mute"):
+		Game.sfx.toggle_mute()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Game.state == Game.State.PLAY:
+		set_paused(true)

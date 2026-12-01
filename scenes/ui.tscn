@@ -1,0 +1,622 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui.gd" id="1_ui"]
+[ext_resource type="Script" path="res://scripts/overlay.gd" id="2_overlay"]
+
+[node name="UI" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_ui")
+
+[node name="HUD" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Flash" type="ColorRect" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.8, 0.08, 0.04, 0)
+
+[node name="Overlay" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_overlay")
+
+[node name="FlightPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 256.0
+offset_bottom = 170.0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="HUD/FlightPanel"]
+layout_mode = 2
+
+[node name="Grid" type="GridContainer" parent="HUD/FlightPanel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 18
+columns = 2
+
+[node name="K1" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "TỐC ĐỘ"
+
+[node name="Speed" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudValue"
+text = "0 km/h"
+horizontal_alignment = 2
+
+[node name="K2" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "ĐỘ CAO"
+
+[node name="Alt" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudValue"
+text = "0 m"
+horizontal_alignment = 2
+
+[node name="K3" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "LÊN / XUỐNG"
+
+[node name="Vs" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudValue"
+text = "0 m/s"
+horizontal_alignment = 2
+
+[node name="K4" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "TẢI TRỌNG"
+
+[node name="GLoad" type="Label" parent="HUD/FlightPanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudValue"
+text = "1.0 g"
+horizontal_alignment = 2
+
+[node name="ThrottleRow" type="HBoxContainer" parent="HUD/FlightPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="K" type="Label" parent="HUD/FlightPanel/VBox/ThrottleRow"]
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "GA"
+
+[node name="Throttle" type="ProgressBar" parent="HUD/FlightPanel/VBox/ThrottleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="ThrottleText" type="Label" parent="HUD/FlightPanel/VBox/ThrottleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+text = "0%"
+horizontal_alignment = 2
+
+[node name="CombatPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -216.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 150.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="Grid" type="GridContainer" parent="HUD/CombatPanel"]
+layout_mode = 2
+theme_override_constants/h_separation = 18
+columns = 2
+
+[node name="K1" type="Label" parent="HUD/CombatPanel/Grid"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "ĐIỂM"
+
+[node name="Score" type="Label" parent="HUD/CombatPanel/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudValue"
+text = "0"
+horizontal_alignment = 2
+
+[node name="K2" type="Label" parent="HUD/CombatPanel/Grid"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "ĐỢT"
+
+[node name="Wave" type="Label" parent="HUD/CombatPanel/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudValue"
+text = "—"
+horizontal_alignment = 2
+
+[node name="K3" type="Label" parent="HUD/CombatPanel/Grid"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "ĐỊCH CÒN"
+
+[node name="Enemies" type="Label" parent="HUD/CombatPanel/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudValue"
+text = "0"
+horizontal_alignment = 2
+
+[node name="K4" type="Label" parent="HUD/CombatPanel/Grid"]
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "KỶ LỤC"
+
+[node name="Best" type="Label" parent="HUD/CombatPanel/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudValue"
+text = "0"
+horizontal_alignment = 2
+
+[node name="StatusPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -96.0
+offset_right = 356.0
+offset_bottom = -16.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="HUD/StatusPanel"]
+layout_mode = 2
+
+[node name="HealthRow" type="HBoxContainer" parent="HUD/StatusPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="K" type="Label" parent="HUD/StatusPanel/VBox/HealthRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "THÂN MÁY"
+
+[node name="Health" type="ProgressBar" parent="HUD/StatusPanel/VBox/HealthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="HealthText" type="Label" parent="HUD/StatusPanel/VBox/HealthRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+text = "100"
+horizontal_alignment = 2
+
+[node name="HeatRow" type="HBoxContainer" parent="HUD/StatusPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="K" type="Label" parent="HUD/StatusPanel/VBox/HeatRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"HudKey"
+text = "NHIỆT SÚNG"
+
+[node name="Heat" type="ProgressBar" parent="HUD/StatusPanel/VBox/HeatRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="HeatText" type="Label" parent="HUD/StatusPanel/VBox/HeatRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+text = "0%"
+horizontal_alignment = 2
+
+[node name="MessageBox" type="VBoxContainer" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.2
+anchor_right = 0.5
+anchor_bottom = 0.2
+offset_left = -450.0
+offset_right = 450.0
+offset_bottom = 80.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Message" type="Label" parent="HUD/MessageBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="MessageSub" type="Label" parent="HUD/MessageBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+
+[node name="Warning" type="Label" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.64
+anchor_right = 0.5
+anchor_bottom = 0.64
+offset_left = -350.0
+offset_right = 350.0
+offset_bottom = 32.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.28, 1)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="Help" type="Label" parent="HUD"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -34.0
+offset_right = 420.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 12
+text = "C đổi góc nhìn · V nhìn phía sau · kéo chuột để nhìn quanh · P tạm dừng · M tắt tiếng"
+horizontal_alignment = 1
+
+[node name="MainMenu" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="Panel" parent="MainMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"DimRect"
+
+[node name="Center" type="CenterContainer" parent="MainMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="MainMenu/Center"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="VBox" type="VBoxContainer" parent="MainMenu/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Kicker" type="Label" parent="MainMenu/Center/Card/VBox"]
+layout_mode = 2
+theme_type_variation = &"Kicker"
+text = "MÔ PHỎNG KHÔNG CHIẾN · MẶT TRẬN PHÍA TÂY 1917"
+
+[node name="Title" type="Label" parent="MainMenu/Center/Card/VBox"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "SKY ACES"
+
+[node name="Sub" type="Label" parent="MainMenu/Center/Card/VBox"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 15
+text = "Ngồi vào buồng lái chiếc Sopwith Camel, cất cánh từ sân bay dã chiến và bắn hạ từng đợt máy bay địch. Hạ cánh về sân bay để sửa chữa."
+autowrap_mode = 3
+
+[node name="Sep1" type="HSeparator" parent="MainMenu/Center/Card/VBox"]
+layout_mode = 2
+
+[node name="Controls" type="GridContainer" parent="MainMenu/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="K1" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "W / S  ·  ↑ / ↓  ·  cần trái"
+
+[node name="D1" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+text = "Chúi mũi xuống / kéo mũi lên"
+
+[node name="K2" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "A / D  ·  ← / →"
+
+[node name="D2" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+text = "Nghiêng cánh (lăn) trái / phải"
+
+[node name="K3" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Q / E  ·  LB / RB"
+
+[node name="D3" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+text = "Bánh lái hướng (lái trên mặt đất)"
+
+[node name="K4" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "R / F  ·  Shift  ·  lăn chuột  ·  RT / LT"
+
+[node name="D4" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+text = "Tăng / giảm ga"
+
+[node name="K5" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Space  ·  A"
+
+[node name="D5" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+text = "Bắn 2 khẩu súng máy Vickers"
+
+[node name="K6" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "B  ·  nút B"
+
+[node name="D6" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+text = "Phanh (trên mặt đất)"
+
+[node name="K7" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "C · V  ·  Y · X"
+
+[node name="D7" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
+layout_mode = 2
+text = "Đổi góc nhìn · nhìn phía sau"
+
+[node name="Sep2" type="HSeparator" parent="MainMenu/Center/Card/VBox"]
+layout_mode = 2
+
+[node name="Tip" type="Label" parent="MainMenu/Center/Card/VBox"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 13
+text = "Mẹo: tăng ga tối đa, đợi tốc độ trên ~80 km/h rồi kéo nhẹ S để cất cánh. Để rẽ: nghiêng cánh rồi kéo mũi lên. Bay quá chậm sẽ bị thất tốc."
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="MainMenu/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnRunway" type="Button" parent="MainMenu/Center/Card/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "CẤT CÁNH TỪ ĐƯỜNG BĂNG"
+
+[node name="BtnAir" type="Button" parent="MainMenu/Center/Card/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ButtonAlt"
+text = "BẮT ĐẦU TRÊN KHÔNG"
+
+[node name="BtnExit" type="Button" parent="MainMenu/Center/Card/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ButtonAlt"
+text = "THOÁT"
+
+[node name="PauseMenu" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="Panel" parent="PauseMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"DimRect"
+
+[node name="Center" type="CenterContainer" parent="PauseMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="PauseMenu/Center"]
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="VBox" type="VBoxContainer" parent="PauseMenu/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Heading" type="Label" parent="PauseMenu/Center/Card/VBox"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "TẠM DỪNG"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="PauseMenu/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BtnResume" type="Button" parent="PauseMenu/Center/Card/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TIẾP TỤC BAY"
+
+[node name="BtnQuit" type="Button" parent="PauseMenu/Center/Card/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ButtonAlt"
+text = "VỀ MÀN HÌNH CHÍNH"
+
+[node name="GameOver" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="Panel" parent="GameOver"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"DimRect"
+
+[node name="Center" type="CenterContainer" parent="GameOver"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="GameOver/Center"]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="VBox" type="VBoxContainer" parent="GameOver/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="OverTitle" type="Label" parent="GameOver/Center/Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "MÁY BAY BỊ BẮN HẠ"
+horizontal_alignment = 1
+
+[node name="OverText" type="Label" parent="GameOver/Center/Card/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="GameOver/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BtnAgainRunway" type="Button" parent="GameOver/Center/Card/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "BAY LẠI TỪ ĐƯỜNG BĂNG"
+
+[node name="BtnAgainAir" type="Button" parent="GameOver/Center/Card/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ButtonAlt"
+text = "BAY LẠI TRÊN KHÔNG"
+
+[node name="BtnMenu" type="Button" parent="GameOver/Center/Card/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ButtonAlt"
+text = "MENU"

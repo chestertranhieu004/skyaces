@@ -1,0 +1,95 @@
+class_name CameraRig
+extends Camera3D
+## Camera: bám đuôi / buồng lái / xa (phím C), nhìn sau (V), kéo chuột để nhìn quanh.
+## Xoay quanh máy bay ở menu và quanh xác máy bay khi rơi.
+
+enum Mode { CHASE, COCKPIT, FAR }
+
+var mode: Mode = Mode.CHASE
+var look_yaw := 0.0
+var look_pitch := 0.0
+var dragging := false
+
+var _pos := Vector3.ZERO
+var _up := Vector3.UP
+var _orbit := 0.0
+
+
+func _enter_tree() -> void:
+	Game.camera = self
+
+
+func _ready() -> void:
+	process_priority = 100   # chạy sau máy bay
+
+
+func snap() -> void:
+	var p := Game.player
+	_pos = p.position + p.basis * Vector3(0, 4, -15)
+	_up = Vector3.UP
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("camera") and Game.state == Game.State.PLAY:
+		mode = ((mode + 1) % 3) as Mode
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		dragging = event.pressed
+	elif event is InputEventMouseMotion and dragging and Game.state == Game.State.PLAY:
+		look_yaw = clampf(look_yaw - event.relative.x * 0.006, -PI, PI)
+		look_pitch = clampf(look_pitch - event.relative.y * 0.006, -1.2, 1.2)
+
+
+func _process(delta: float) -> void:
+	var p := Game.player
+	if p == null:
+		return
+	var ppos := p.position
+	var b := p.basis
+	if not dragging:
+		look_yaw *= exp(-delta * 4.0)
+		look_pitch *= exp(-delta * 4.0)
+	var ly := PI if Input.is_action_pressed("look_back") else look_yaw
+	p.visual.set_pilot_visible(true)
+
+	if Game.state == Game.State.MENU:
+		_orbit += delta * 0.12
+		fov = 50.0
+		global_position = ppos + Vector3(sin(_orbit) * 13.0, 2.5, cos(_orbit) * 13.0)
+		look_at(ppos + Vector3(0, 0.3, 0), Vector3.UP)
+		return
+
+	if not p.alive:
+		_orbit += delta * 0.25
+		var target := ppos + Vector3(sin(_orbit) * 45.0, 22.0, cos(_orbit) * 45.0)
+		target.y = maxf(target.y, Game.ground_h(target.x, target.z) + 5.0)
+		global_position = global_position.lerp(target, minf(1.0, delta * 2.0))
+		look_at(ppos, Vector3.UP)
+		return
+
+	if mode == Mode.COCKPIT:
+		p.visual.set_pilot_visible(false)
+		fov = lerpf(fov, 75.0, minf(1.0, delta * 5.0))
+		var cb := b * Basis(Vector3.UP, PI + ly) * Basis(Vector3.RIGHT, look_pitch)
+		global_transform = Transform3D(cb, p.transform * Player.COCKPIT_EYE)
+	else:
+		var far := mode == Mode.FAR
+		var tfov := 55.0 if far else 65.0 + clampf((p.speed - 40.0) * 0.3, 0.0, 8.0)
+		fov = lerpf(fov, tfov, minf(1.0, delta * 3.0))
+		var off := Vector3(0, 6.0 if far else 3.0, -30.0 if far else -13.0)
+		off = off.rotated(Vector3.RIGHT, -look_pitch * 0.8).rotated(Vector3.UP, ly)
+		var target := ppos + b * off
+		_pos += p.vel * delta
+		_pos = _pos.lerp(target, 1.0 - exp(-delta * (4.0 if far else 7.0)))
+		_pos.y = maxf(_pos.y, Game.ground_h(_pos.x, _pos.z) + 1.2)
+		_up = _up.lerp(b.y, 1.0 - exp(-delta * 4.0)).normalized()
+		global_position = _pos
+		var look := ppos
+		if absf(ly) < 0.05 and absf(look_pitch) < 0.05:
+			look = ppos + b * Vector3(0, 0.8, 22)
+		if not global_position.is_equal_approx(look):
+			look_at(look, _up)
+
+	var sh := maxf(Game.cam_shake, 0.04 if p.stalled else 0.0)
+	if sh > 0.001:
+		global_position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * sh * 0.4
+	Game.cam_shake *= exp(-delta * 5.0)

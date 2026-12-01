@@ -1,0 +1,80 @@
+[gd_scene format=3 uid="uid://qv7w3ctmsgv0"]
+
+[ext_resource type="Script" uid="uid://bbiir0phy4s38" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://gi30rvkwlwdd" path="res://scripts/world.gd" id="2_world"]
+[ext_resource type="Script" uid="uid://b20ps0m4fihe5" path="res://scripts/effects.gd" id="3_fx"]
+[ext_resource type="Script" uid="uid://dy8eh3eucu0ta" path="res://scripts/bullets.gd" id="4_bullets"]
+[ext_resource type="Script" uid="uid://cqeyj8rpkdod2" path="res://scripts/sfx.gd" id="5_sfx"]
+[ext_resource type="Script" uid="uid://y00sfjk6rqin" path="res://scripts/camera_rig.gd" id="6_cam"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="7_player"]
+[ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="8_ui"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.16, 0.38, 0.68, 1)
+sky_horizon_color = Color(0.74, 0.82, 0.88, 1)
+ground_bottom_color = Color(0.25, 0.3, 0.24, 1)
+ground_horizon_color = Color(0.74, 0.82, 0.88, 1)
+sun_angle_max = 18.0
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.6
+fog_enabled = true
+fog_light_color = Color(0.74, 0.82, 0.88, 1)
+fog_density = 0.00014
+fog_aerial_perspective = 0.35
+fog_sky_affect = 0.0
+
+[node name="Main" type="Node3D" unique_id=1701061117]
+process_mode = 3
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1883181115]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=866541746]
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.25
+shadow_enabled = true
+directional_shadow_max_distance = 220.0
+
+[node name="World" type="Node3D" parent="." unique_id=534426134]
+process_mode = 1
+script = ExtResource("2_world")
+
+[node name="Effects" type="Node3D" parent="." unique_id=903372665]
+process_mode = 1
+script = ExtResource("3_fx")
+
+[node name="Bullets" type="MultiMeshInstance3D" parent="." unique_id=964373388]
+process_mode = 1
+script = ExtResource("4_bullets")
+
+[node name="Sfx" type="Node" parent="." unique_id=273069125]
+process_mode = 3
+script = ExtResource("5_sfx")
+
+[node name="Player" parent="." unique_id=2017563836 instance=ExtResource("7_player")]
+process_mode = 1
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.019825697, -0.0042173862, 0.013457298)
+
+[node name="Enemies" type="Node3D" parent="." unique_id=154638612]
+process_mode = 1
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1541545850]
+process_mode = 1
+current = true
+fov = 65.0
+near = 0.1
+far = 40000.0
+script = ExtResource("6_cam")
+
+[node name="UI" parent="." unique_id=1275519117 instance=ExtResource("8_ui")]
