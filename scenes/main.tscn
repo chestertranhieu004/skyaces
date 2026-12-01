@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://y00sfjk6rqin" path="res://scripts/camera_rig.gd" id="6_cam"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="7_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui.tscn" id="8_ui"]
+[ext_resource type="Script" uid="uid://btdxouqu4ctgk" path="res://scripts/mouse_aim.gd" id="9_85g3d"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
 sky_top_color = Color(0.16, 0.38, 0.68, 1)
@@ -78,3 +79,6 @@ far = 40000.0
 script = ExtResource("6_cam")
 
 [node name="UI" parent="." unique_id=1275519117 instance=ExtResource("8_ui")]
+
+[node name="MouseAim" type="Node" parent="." unique_id=1201509382]
+script = ExtResource("9_85g3d")

@@ -324,15 +324,15 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -420.0
+offset_left = -560.0
 offset_top = -34.0
-offset_right = 420.0
+offset_right = 560.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 12
-text = "C đổi góc nhìn · V nhìn phía sau · kéo chuột để nhìn quanh · P tạm dừng · M tắt tiếng"
+text = "Chuột: ngắm · Chuột trái: bắn · Lăn chuột: ga · Giữ chuột phải: nhìn quanh · T: bật/tắt ngắm chuột · C/V: góc nhìn · P: tạm dừng · M: tắt tiếng"
 horizontal_alignment = 1
 
 [node name="MainMenu" type="Control" parent="."]
@@ -399,20 +399,20 @@ columns = 2
 [node name="K1" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
-text = "W / S  ·  ↑ / ↓  ·  cần trái"
+text = "Di chuột"
 
 [node name="D1" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
 layout_mode = 2
-text = "Chúi mũi xuống / kéo mũi lên"
+text = "Ngắm: máy bay tự bay theo vòng ngắm (T bật/tắt)"
 
 [node name="K2" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
-text = "A / D  ·  ← / →"
+text = "W / S · A / D  ·  ↑ ↓ ← →"
 
 [node name="D2" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
 layout_mode = 2
-text = "Nghiêng cánh (lăn) trái / phải"
+text = "Lái tay: chúi/ngóc mũi · nghiêng cánh (ghi đè chuột)"
 
 [node name="K3" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
 layout_mode = 2
@@ -435,7 +435,7 @@ text = "Tăng / giảm ga"
 [node name="K5" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
-text = "Space  ·  A"
+text = "Chuột trái  ·  Space  ·  A"
 
 [node name="D5" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
 layout_mode = 2
@@ -453,11 +453,11 @@ text = "Phanh (trên mặt đất)"
 [node name="K7" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
-text = "C · V  ·  Y · X"
+text = "C · V · giữ chuột phải"
 
 [node name="D7" type="Label" parent="MainMenu/Center/Card/VBox/Controls"]
 layout_mode = 2
-text = "Đổi góc nhìn · nhìn phía sau"
+text = "Đổi góc nhìn · nhìn sau · nhìn quanh"
 
 [node name="Sep2" type="HSeparator" parent="MainMenu/Center/Card/VBox"]
 layout_mode = 2
@@ -466,7 +466,7 @@ layout_mode = 2
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 theme_override_font_sizes/font_size = 13
-text = "Mẹo: tăng ga tối đa, đợi tốc độ trên ~80 km/h rồi kéo nhẹ S để cất cánh. Để rẽ: nghiêng cánh rồi kéo mũi lên. Bay quá chậm sẽ bị thất tốc."
+text = "Mẹo: tăng ga tối đa (lăn chuột lên hoặc R), đợi tốc độ trên ~90 km/h rồi đưa chuột lên để cất cánh. Khi bay, chỉ cần đặt vòng ngắm vào chỗ muốn tới. Bay quá chậm sẽ bị thất tốc."
 autowrap_mode = 3
 
 [node name="Buttons" type="HBoxContainer" parent="MainMenu/Center/Card/VBox"]

@@ -111,6 +111,8 @@ func reset(mode: String) -> void:
 		throttle = 0.75
 		on_ground = false
 	speed = vel.length()
+	if Game.aim:
+		Game.aim.reset(basis.z)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -152,6 +154,15 @@ func _read_input(dt: float) -> void:
 	var ip := Input.get_axis("pitch_down", "pitch_up")
 	var ir := Input.get_axis("roll_left", "roll_right")
 	var iy := Input.get_axis("yaw_left", "yaw_right")
+	if Game.aim and Game.aim.is_active():
+		# phím bấm ghi đè lái tự động trên từng trục
+		var ai := _aim_commands()
+		if absf(ip) < 0.05:
+			ip = ai.x
+		if absf(ir) < 0.05:
+			ir = ai.y
+		if absf(iy) < 0.05:
+			iy = ai.z
 	if engine_out:
 		ip *= 0.35
 		ir *= 0.35
@@ -163,6 +174,30 @@ func _read_input(dt: float) -> void:
 	c_p = move_toward(c_p, ip, dt * 4.0)
 	c_r = move_toward(c_r, ir, dt * 5.0)
 	c_y = move_toward(c_y, iy, dt * 4.0)
+
+
+## Lái tự động theo hướng ngắm chuột. Trả về (chúi/ngóc, lăn, hướng) trong [-1, 1].
+func _aim_commands() -> Vector3:
+	var d: Vector3 = basis.transposed() * Game.aim.direction()
+	var right := -d.x            # cánh phải là -X
+	var up := d.y
+	var fwd := d.z
+	if on_ground:
+		var steer := clampf(atan2(right, maxf(fwd, 0.1)) * 3.0, -1.0, 1.0)
+		var lift_off := clampf(atan2(up, maxf(fwd, 0.1)) * 3.0, 0.0, 1.0) if speed > 24.0 else 0.0
+		return Vector3(lift_off, 0.0, steer)
+	var off := atan2(Vector2(right, up).length(), fwd)        # góc lệch giữa mũi và hướng ngắm
+	var w := smoothstep(0.03, 0.2, off)                         # gần mũi: giữ cánh thăng bằng
+	var lu := basis.transposed() * Vector3.UP
+	var bank := atan2(lu.x, lu.y)                               # >0: đang nghiêng phải
+	var roll_to_target := atan2(right, absf(up) + 0.05)         # lăn về phía mục tiêu, không lộn ngửa
+	var roll := clampf(lerpf(-bank, roll_to_target, w) * 2.5, -1.0, 1.0)
+	var pitch := clampf(atan2(up, maxf(fwd, 0.0) + 0.001) * 3.0, -1.0, 1.0)
+	var yaw := clampf(atan2(right, maxf(fwd, 0.05)) * 4.0, -1.0, 1.0) * (1.0 - 0.7 * w)
+	# chống thất tốc: không kéo thêm khi góc tấn gần giới hạn
+	if pitch > 0.0 and aoa > stall_aoa * 0.8:
+		pitch *= clampf((stall_aoa - aoa) / (stall_aoa * 0.2), 0.0, 1.0)
+	return Vector3(pitch, roll, yaw)
 
 
 func _step_flight(dt: float) -> void:

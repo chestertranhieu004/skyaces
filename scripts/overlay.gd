@@ -91,6 +91,14 @@ func _draw() -> void:
 			for v in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 				draw_line(s + v * 8.0, s + v * 15.0, RED, 2.0)
 
+	# --- vòng ngắm chuột ---
+	if Game.aim and Game.aim.is_active():
+		var ap3 := cam.global_position + Game.aim.direction() * 1000.0
+		if not cam.is_position_behind(ap3):
+			var asp := cam.unproject_position(ap3)
+			draw_arc(asp, 11.0, 0, TAU, 32, Color(INK, 0.85), 2.0, true)
+			draw_circle(asp, 1.5, Color(INK, 0.85))
+
 	# --- điểm đón đầu ---
 	if target:
 		var t := target.position.distance_to(pos) / Game.BULLET_SPEED

@@ -1,6 +1,7 @@
 class_name CameraRig
 extends Camera3D
-## Camera: bám đuôi / buồng lái / xa (phím C), nhìn sau (V), kéo chuột để nhìn quanh.
+## Camera: bám đuôi / buồng lái / xa (phím C), nhìn sau (V), giữ chuột phải để nhìn quanh.
+## Khi ngắm bằng chuột, camera bám đuôi/xa đặt theo hướng ngắm thay vì theo thân máy bay.
 ## Xoay quanh máy bay ở menu và quanh xác máy bay khi rơi.
 
 enum Mode { CHASE, COCKPIT, FAR }
@@ -32,8 +33,8 @@ func snap() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("camera") and Game.state == Game.State.PLAY:
 		mode = ((mode + 1) % 3) as Mode
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		dragging = event.pressed
+	if event.is_action("free_look") and not event.is_echo():
+		dragging = event.is_pressed()
 	elif event is InputEventMouseMotion and dragging and Game.state == Game.State.PLAY:
 		look_yaw = clampf(look_yaw - event.relative.x * 0.006, -PI, PI)
 		look_pitch = clampf(look_pitch - event.relative.y * 0.006, -1.2, 1.2)
@@ -73,6 +74,9 @@ func _process(delta: float) -> void:
 		global_transform = Transform3D(cb, p.transform * Player.COCKPIT_EYE)
 	else:
 		var far := mode == Mode.FAR
+		var aiming := Game.aim != null and Game.aim.is_active()
+		if aiming:
+			b = Game.aim.frame()
 		var tfov := 55.0 if far else 65.0 + clampf((p.speed - 40.0) * 0.3, 0.0, 8.0)
 		fov = lerpf(fov, tfov, minf(1.0, delta * 3.0))
 		var off := Vector3(0, 6.0 if far else 3.0, -30.0 if far else -13.0)
@@ -81,7 +85,7 @@ func _process(delta: float) -> void:
 		_pos += p.vel * delta
 		_pos = _pos.lerp(target, 1.0 - exp(-delta * (4.0 if far else 7.0)))
 		_pos.y = maxf(_pos.y, Game.ground_h(_pos.x, _pos.z) + 1.2)
-		_up = _up.lerp(b.y, 1.0 - exp(-delta * 4.0)).normalized()
+		_up = _up.lerp(Vector3.UP if aiming else b.y, 1.0 - exp(-delta * 4.0)).normalized()
 		global_position = _pos
 		var look := ppos
 		if absf(ly) < 0.05 and absf(look_pitch) < 0.05:

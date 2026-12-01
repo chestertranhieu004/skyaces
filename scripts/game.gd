@@ -16,6 +16,7 @@ var effects: Effects
 var bullets: Bullets
 var sfx: Sfx
 var camera: CameraRig
+var aim: MouseAim
 var enemies: Array[Enemy] = []
 
 var score := 0
