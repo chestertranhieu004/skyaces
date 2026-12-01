@@ -53,6 +53,30 @@ func _ready() -> void:
 	await _wait(3.6)
 	_check("E_shot_title", ui.get_node("%OverTitle").text == "MÁY BAY BỊ BẮN HẠ")
 
+	# G: tính điểm qua signal của Game
+	main.start_game(Game.StartMode.AIR)
+	main._wave_t = 0.0
+	var started := []
+	var cleared := []
+	Game.wave_started.connect(func(w: int, n: int) -> void: started.append([w, n]))
+	Game.wave_cleared.connect(func(w: int) -> void: cleared.append(w))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("G_wave_started_signal", started.size() == 1 and started[0] == [1, 2], str(started))
+	_check("G_score_reset", Game.score == 0 and Game.kills == 0)
+	var e: Enemy = Game.enemies[0]
+	e.hit(10.0, e.position)
+	_check("G_hit_score", Game.score == 10 and Game.hit_marker > 0.0, "score=%d" % Game.score)
+	e.hit(200.0, e.position)
+	_check("G_kill_score", Game.score == 10 + 10 + 100 and Game.kills == 1, "score=%d kills=%d" % [Game.score, Game.kills])
+	e.hit(10.0, e.position)
+	_check("G_no_score_when_falling", Game.score == 120, "score=%d" % Game.score)
+	for x in Game.enemies.duplicate():
+		x.remove()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("G_wave_cleared_signal", cleared == [1], str(cleared))
+
 	main.go_to_menu()
 	_check("F_back_to_menu", Game.state == Game.State.MENU and ui.main_menu.visible)
 	print("[P2TEST] DONE fails=%d" % _fails)

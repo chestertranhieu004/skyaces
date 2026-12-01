@@ -41,9 +41,7 @@ func go_to_menu() -> void:
 func start_game(mode: Game.StartMode) -> void:
 	get_tree().paused = false
 	_clear_world()
-	Game.score = 0
-	Game.wave = 0
-	Game.kills = 0
+	Game.reset_match()
 	_wave_t = first_wave_delay_runway if mode == Game.StartMode.RUNWAY else first_wave_delay_air
 	_between = true
 	player.reset(mode)
@@ -78,6 +76,7 @@ func _process(delta: float) -> void:
 						player.health = minf(100.0, player.health + 25.0)
 						sub = "+25 thân máy · " + sub
 					Game.show_message("HOÀN THÀNH ĐỢT %d!" % Game.wave, sub, 4.0)
+					Game.wave_cleared.emit(Game.wave)
 				_wave_t -= delta
 				if _wave_t <= 0.0:
 					_between = false
@@ -103,6 +102,7 @@ func _spawn_wave() -> void:
 		enemies_root.add_child(e)
 		e.setup(pos, dir)
 	Game.show_message("ĐỢT %d: %d MÁY BAY ĐỊCH ĐANG TỚI!" % [Game.wave, n], "Xem radar ở góc dưới bên phải", 3.5)
+	Game.wave_started.emit(Game.wave, n)
 
 
 func _on_player_crashed(reason: Player.CrashReason) -> void:

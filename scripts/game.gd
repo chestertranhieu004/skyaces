@@ -6,6 +6,10 @@ enum State { MENU, PLAY, PAUSE, DEAD, OVER }
 enum StartMode { RUNWAY, AIR }   ## cất cánh từ đường băng / bắt đầu trên không
 
 signal message(text: String, sub: String, duration: float)
+signal enemy_hit(enemy: Enemy)           ## đạn người chơi trúng máy bay địch (còn đang bay)
+signal enemy_killed(enemy: Enemy)        ## máy bay địch bị bắn hạ
+signal wave_started(wave: int, count: int)
+signal wave_cleared(wave: int)
 
 const BULLET_SPEED := 560.0
 const SAVE_PATH := "user://skyaces.cfg"
@@ -32,6 +36,27 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
 		best = int(cfg.get_value("score", "best", 0))
+	enemy_hit.connect(_on_enemy_hit)
+	enemy_killed.connect(_on_enemy_killed)
+
+
+## Đặt lại điểm / đợt / số máy bay hạ cho trận mới.
+func reset_match() -> void:
+	score = 0
+	wave = 0
+	kills = 0
+
+
+func _on_enemy_hit(_enemy: Enemy) -> void:
+	score += 10
+	hit_marker = 0.15
+
+
+func _on_enemy_killed(_enemy: Enemy) -> void:
+	var pts := 100 * wave
+	score += pts
+	kills += 1
+	show_message("ĐÃ HẠ 1 MÁY BAY ĐỊCH!", "+%d điểm" % pts, 2.0)
 
 
 func _process(delta: float) -> void:

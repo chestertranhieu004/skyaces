@@ -61,16 +61,13 @@ func hit(dmg: float, at: Vector3) -> void:
 		return
 	Game.sfx.hit()
 	Game.effects.sparks(at)
-	Game.score += 10
-	Game.hit_marker = 0.15
+	Game.enemy_hit.emit(self)
 	if _state == AIState.ATTACK and randf() < 0.3 * skill:
 		_start_evade()
 	if health <= 0.0:
 		falling = true
 		_spin = randf_range(1.5, 3.0) * (1.0 if randf() < 0.5 else -1.0)
-		Game.score += 100 * Game.wave
-		Game.kills += 1
-		Game.show_message("ĐÃ HẠ 1 MÁY BAY ĐỊCH!", "+%d điểm" % (100 * Game.wave), 2.0)
+		Game.enemy_killed.emit(self)
 		Game.effects.explosion(position, 0.5)
 
 
