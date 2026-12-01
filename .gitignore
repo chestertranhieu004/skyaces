@@ -1,3 +1,5 @@
 # Thư mục cache của Godot
 .godot/
 *.tmp
+# Bản xuất (export)
+build/
