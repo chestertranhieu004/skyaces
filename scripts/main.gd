@@ -73,8 +73,11 @@ func _process(delta: float) -> void:
 				if not _between:
 					_between = true
 					_wave_t = wave_break
-					player.health = minf(100.0, player.health + 25.0)
-					Game.show_message("HOÀN THÀNH ĐỢT %d!" % Game.wave, "+25 thân máy · đợt tiếp theo sau %d giây" % int(wave_break), 4.0)
+					var sub := "đợt tiếp theo sau %d giây" % int(wave_break)
+					if player.alive and not player.engine_out:
+						player.health = minf(100.0, player.health + 25.0)
+						sub = "+25 thân máy · " + sub
+					Game.show_message("HOÀN THÀNH ĐỢT %d!" % Game.wave, sub, 4.0)
 				_wave_t -= delta
 				if _wave_t <= 0.0:
 					_between = false

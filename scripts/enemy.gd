@@ -167,6 +167,13 @@ func _update_ai(dt: float) -> void:
 	_orient()
 	_smoke.emitting = health < 55.0
 
+	# va chạm địa hình (AI tránh đất thất bại): nổ, không cộng điểm
+	var gh := Game.terrain_h(position.x, position.z)
+	if position.y < maxf(gh, 0.0) + 1.0:
+		Game.effects.explosion(position, 1.3, gh < 0.0)
+		remove()
+		return
+
 	# bắn
 	_fire_cd -= dt
 	_gun_heat = maxf(0.0, _gun_heat - dt * 0.5)
@@ -179,7 +186,8 @@ func _update_ai(dt: float) -> void:
 			var origin: Vector3 = transform * (mz as Vector3)
 			var dir := (fwd + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))).normalized()
 			Game.bullets.fire(origin, dir, vel, 1)
-		Game.sfx.enemy_gun(position.distance_to(Game.camera.global_position))
+		if Game.camera:
+			Game.sfx.enemy_gun(position.distance_to(Game.camera.global_position))
 
 	# va chạm trên không
 	if P.alive and dist < 7.5:

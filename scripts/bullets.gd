@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 	if Game.state == Game.State.MENU:
 		return
 	var k := 0
-	var cam_pos := Game.camera.global_position
+	var cam_pos := Game.camera.global_position if Game.camera else Vector3.ZERO
 	for i in MAX:
 		if _life[i] <= 0.0:
 			continue
@@ -81,7 +81,7 @@ func _process(delta: float) -> void:
 		if not hit:
 			if _owner[i] == 0:
 				for e in Game.enemies:
-					if e.dead:
+					if e.dead or e.falling:
 						continue
 					if seg_hits_sphere(a, b, e.hit_center(), HIT_R):
 						e.hit(Game.player.damage_per_hit, b)

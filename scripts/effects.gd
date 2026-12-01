@@ -16,9 +16,18 @@ var _dust_cooldown := 0.0
 
 func _enter_tree() -> void:
 	Game.effects = self
+	if _soft == null:
+		_build_resources()
 
 
 func _ready() -> void:
+	# chạy trước một lần (dưới mặt đất) để biên dịch shader, tránh giật lag lần nổ đầu
+	explosion(Vector3(0, -800, 0), 0.3, false, true)
+
+
+## Tạo texture/material dùng chung. Gọi trong _enter_tree để các node khác
+## (Player, Enemy) dùng được make_trail() trong _ready bất kể thứ tự node.
+func _build_resources() -> void:
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 1))
 	g.set_color(1, Color(1, 1, 1, 0))
@@ -42,8 +51,6 @@ func _ready() -> void:
 	curve.add_point(Vector2(1, 1.0))
 	_grow = CurveTexture.new()
 	_grow.curve = curve
-	# chạy trước một lần (dưới mặt đất) để biên dịch shader, tránh giật lag lần nổ đầu
-	explosion(Vector3(0, -800, 0), 0.3, false, true)
 
 
 func _process(delta: float) -> void:
