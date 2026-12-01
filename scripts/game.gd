@@ -5,6 +5,8 @@ extends Node
 enum State { MENU, PLAY, PAUSE, DEAD, OVER }
 enum StartMode { RUNWAY, AIR }   ## cất cánh từ đường băng / bắt đầu trên không
 enum Quality { LOW, MEDIUM, HIGH }
+enum GameMode { WAVES, TEAM }   ## đợt địch (một mình) / không chiến đồng đội trên chiến trường
+const MODE_NAMES := ["Đợt địch", "Không chiến đồng đội"]
 const QUALITY_NAMES := ["THẤP", "TRUNG BÌNH", "CAO"]
 
 signal message(text: String, sub: String, duration: float)
@@ -14,6 +16,9 @@ signal wave_started(wave: int, count: int)
 signal wave_cleared(wave: int)
 signal quality_changed(quality: Quality)
 signal settings_changed                 ## âm lượng / độ nhạy chuột / đảo trục Y
+signal ally_lost(ally: Enemy)            ## một máy bay đồng minh bị bắn hạ
+signal game_mode_changed(mode: GameMode)
+signal player_plane_changed(id: String)  ## người chơi chọn mẫu máy bay khác (PlaneCatalog.PLAYER)
 
 const BULLET_SPEED := 560.0
 const SAVE_PATH := "user://skyaces.cfg"
@@ -29,6 +34,8 @@ var sfx: Sfx
 var camera: CameraRig
 var aim: MouseAim
 var enemies: Array[Enemy] = []
+var allies: Array[Enemy] = []     ## máy bay đồng minh (chế độ đồng đội)
+var attackers: Array[Enemy] = []   ## các máy bay địch đang giữ suất tấn công
 
 var score := 0
 var wave := 0
@@ -38,6 +45,9 @@ var quality: Quality = Quality.HIGH
 var master_volume := 0.8      ## 0..1
 var mouse_sens := 1.0         ## hệ số nhân độ nhạy chuột (0.25..3)
 var invert_y := false
+var game_mode: GameMode = GameMode.WAVES
+var player_plane := PlaneCatalog.DEFAULT_PLAYER   ## mã mẫu máy bay người chơi
+var player_armor := 1.0   ## độ bền giáp của máy bay người chơi (chia sát thương đạn nhận vào), theo PlaneCatalog.stats
 var arena_timer := -1.0       ## giây đã ở ngoài vùng chiến sự (-1 = đang ở trong)
 var cam_shake := 0.0
 var hit_marker := 0.0
@@ -51,13 +61,34 @@ func _ready() -> void:
 		master_volume = clampf(float(cfg.get_value("settings", "master_volume", master_volume)), 0.0, 1.0)
 		mouse_sens = clampf(float(cfg.get_value("settings", "mouse_sens", mouse_sens)), 0.25, 3.0)
 		invert_y = bool(cfg.get_value("settings", "invert_y", invert_y))
+		player_plane = str(cfg.get_value("settings", "plane", player_plane))
+		game_mode = clampi(int(cfg.get_value("settings", "mode", game_mode)), 0, 1) as GameMode
+	if PlaneCatalog.player_index(player_plane) < 0:
+		player_plane = PlaneCatalog.DEFAULT_PLAYER
 	_apply_volume()
 	enemy_hit.connect(_on_enemy_hit)
 	enemy_killed.connect(_on_enemy_killed)
+	ally_lost.connect(func(_a: Enemy) -> void: show_message("MẤT 1 MÁY BAY ĐỒNG MINH", "", 2.0))
 
 
 ## Đặt lại điểm / đợt / số máy bay hạ cho trận mới.
+## Xin suất tấn công cho `e` (giới hạn số chiếc lao vào cùng lúc). Trả về true nếu được.
+func try_attack(e: Enemy) -> bool:
+	attackers = attackers.filter(func(a: Enemy) -> bool: return is_instance_valid(a) and not a.dead and not a.falling)
+	if e in attackers:
+		return true
+	if attackers.size() < balance.attackers_allowed(wave):
+		attackers.append(e)
+		return true
+	return false
+
+
+func release_attack(e: Enemy) -> void:
+	attackers.erase(e)
+
+
 func reset_match() -> void:
+	attackers.clear()
 	score = 0
 	wave = 0
 	kills = 0
@@ -112,6 +143,37 @@ func _apply_volume() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
 
 
+## Chọn mẫu máy bay người chơi (mã trong PlaneCatalog.PLAYER), lưu lại và báo cho Main đổi mô hình.
+func set_player_plane(id: String) -> void:
+	if PlaneCatalog.player_index(id) < 0:
+		return
+	player_plane = id
+	_save_cfg()
+	player_plane_changed.emit(id)
+
+
+func set_game_mode(m: GameMode) -> void:
+	game_mode = m
+	_save_cfg()
+	game_mode_changed.emit(m)
+
+
+func cycle_game_mode() -> void:
+	set_game_mode(((game_mode + 1) % 2) as GameMode)
+
+
+func active_allies() -> int:
+	var n := 0
+	for a in allies:
+		if is_instance_valid(a) and a.is_active():
+			n += 1
+	return n
+
+
+func cycle_player_plane(step := 1) -> void:
+	set_player_plane(PlaneCatalog.next_player(player_plane, step))
+
+
 func cycle_quality() -> void:
 	set_quality(((quality + 1) % 3) as Quality)
 
@@ -124,6 +186,8 @@ func _save_cfg() -> void:
 	cfg.set_value("settings", "master_volume", master_volume)
 	cfg.set_value("settings", "mouse_sens", mouse_sens)
 	cfg.set_value("settings", "invert_y", invert_y)
+	cfg.set_value("settings", "plane", player_plane)
+	cfg.set_value("settings", "mode", int(game_mode))
 	cfg.save(SAVE_PATH)
 
 

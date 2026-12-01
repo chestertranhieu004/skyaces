@@ -1,12 +1,15 @@
 class_name CameraRig
 extends Camera3D
 ## Camera: bám đuôi / buồng lái / xa (phím C), nhìn sau (V), giữ chuột phải để nhìn quanh.
-## Khi ngắm bằng chuột, camera bám đuôi/xa đặt theo hướng ngắm thay vì theo thân máy bay.
+## Khi ngắm bằng chuột, camera (cả buồng lái) đặt theo hướng ngắm thay vì theo thân máy bay.
 ## Xoay quanh máy bay ở menu và quanh xác máy bay khi rơi.
 
 enum Mode { CHASE, COCKPIT, FAR }
 
 const COCKPIT_TILT := deg_to_rad(-8.0)   ## cúi nhìn nhẹ trong buồng lái để thấy hàng đồng hồ
+
+## Buồng lái + ngắm chuột: 1 = chân trời luôn thẳng (giống camera bám đuôi), 0 = nghiêng theo cánh máy bay.
+@export_range(0.0, 1.0) var cockpit_horizon_lock := 1.0
 
 var mode: Mode = Mode.CHASE
 var look_yaw := 0.0
@@ -71,6 +74,17 @@ func _process(delta: float) -> void:
 
 	if mode == Mode.COCKPIT:
 		fov = lerpf(fov, 75.0, minf(1.0, delta * 5.0))
+		# Ngắm bằng chuột: đầu phi công nhìn theo hướng ngắm, giữ chân trời thẳng như camera
+		# bám đuôi, để di chuột ở hai góc nhìn cho cùng một cảm giác (máy bay đuổi theo tâm ngắm).
+		if Game.aim != null and Game.aim.is_active():
+			var level: Basis = Game.aim.frame()
+			if cockpit_horizon_lock < 0.999:
+				var z := level.z
+				var x := b.y.cross(z)
+				if x.length_squared() > 1e-4:
+					x = x.normalized()
+					level = Basis(x, z.cross(x), z).slerp(level, cockpit_horizon_lock)
+			b = level
 		var cb := b * Basis(Vector3.UP, PI + ly) * Basis(Vector3.RIGHT, look_pitch + COCKPIT_TILT)
 		var eye := Player.COCKPIT_EYE
 		if p.visual.cockpit:

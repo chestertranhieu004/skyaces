@@ -3,3 +3,12 @@
 *.tmp
 # Bản xuất (export)
 build/
+# Godot export templates (tải riêng, không đưa vào git)
+export_templates/
+# File rác của hệ điều hành / editor
+.DS_Store
+Thumbs.db
+*.blend1
+__pycache__/
+# Bản build/xuất lẻ nằm ngoài build/
+*.pck

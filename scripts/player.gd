@@ -20,6 +20,11 @@ signal crashed(reason: CrashReason)
 @export var pitch_rate := 1.05
 @export var roll_rate := 2.6
 @export var yaw_rate := 0.7
+@export_subgroup("Lái tự động (ngắm chuột)")
+@export var aim_bank_gain := 6.0            ## độ liệng mong muốn / rad lệch hướng
+@export var aim_max_bank := deg_to_rad(70.0)
+@export var aim_roll_gain := 2.0
+@export var aim_roll_damp := 0.45           ## giảm chấn theo tốc độ lăn (rad/s)
 @export_group("Súng")
 @export var fire_interval := 0.065
 @export var damage_per_hit := 9.0
@@ -189,13 +194,24 @@ func _aim_commands() -> Vector3:
 		var lift_off := clampf(atan2(up, maxf(fwd, 0.1)) * 3.0, 0.0, 1.0) if speed > 24.0 else 0.0
 		return Vector3(lift_off, 0.0, steer)
 	var off := atan2(Vector2(right, up).length(), fwd)        # góc lệch giữa mũi và hướng ngắm
-	var w := smoothstep(0.03, 0.2, off)                         # gần mũi: giữ cánh thăng bằng
 	var lu := basis.transposed() * Vector3.UP
 	var bank := atan2(lu.x, lu.y)                               # >0: đang nghiêng phải
-	var roll_to_target := atan2(right, absf(up) + 0.05)         # lăn về phía mục tiêu, không lộn ngửa
-	var roll := clampf(lerpf(-bank, roll_to_target, w) * 2.5, -1.0, 1.0)
+	# Gần mũi: giữ một góc liệng ổn định tỉ lệ với độ lệch hướng (rẽ phối hợp), thay vì
+	# lật qua lại giữa "cân bằng cánh" và "lăn về mục tiêu" (gây lắc khi kéo chuột rẽ đều).
+	var nose := basis.z
+	var aim_dir: Vector3 = Game.aim.direction()
+	var horiz := Vector2(nose.x, nose.z).length()
+	var heading_err := wrapf(atan2(aim_dir.x, aim_dir.z) - atan2(nose.x, nose.z), -PI, PI)   # >0: mục tiêu bên trái
+	var bank_des := clampf(-heading_err * aim_bank_gain, -aim_max_bank, aim_max_bank)
+	var near_err := bank_des - bank
+	# Xa mũi (hoặc mũi gần thẳng đứng): lăn về phía mục tiêu, không lộn ngửa
+	var roll_to_target := atan2(right, absf(up) + 0.05)
+	var far := maxf(smoothstep(0.3, 0.7, off), 1.0 - smoothstep(0.25, 0.5, horiz))
+	var roll_err := lerpf(near_err, roll_to_target, far)
+	# P + giảm chấn theo tốc độ lăn hiện tại để không vọt lố rồi lắc ngược lại
+	var roll := clampf(roll_err * aim_roll_gain - w.z * aim_roll_damp, -1.0, 1.0)
 	var pitch := clampf(atan2(up, maxf(fwd, 0.0) + 0.001) * 3.0, -1.0, 1.0)
-	var yaw := clampf(atan2(right, maxf(fwd, 0.05)) * 4.0, -1.0, 1.0) * (1.0 - 0.7 * w)
+	var yaw := clampf(atan2(right, maxf(fwd, 0.05)) * 4.0, -1.0, 1.0) * (1.0 - 0.7 * far)
 	# chống thất tốc: không kéo thêm khi góc tấn gần giới hạn
 	if pitch > 0.0 and aoa > stall_aoa * 0.8:
 		pitch *= clampf((stall_aoa - aoa) / (stall_aoa * 0.2), 0.0, 1.0)

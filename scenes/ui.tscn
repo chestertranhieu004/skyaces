@@ -422,6 +422,22 @@ theme_type_variation = &"ButtonAlt"
 text = "Bắt đầu trên không"
 alignment = 0
 
+[node name="BtnPlane" type="Button" parent="MainMenu/Sidebar/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Bấm để đổi máy bay (chuột phải: lùi lại)"
+theme_type_variation = &"ButtonAlt"
+text = "Máy bay: Yak-3"
+alignment = 0
+
+[node name="BtnMode" type="Button" parent="MainMenu/Sidebar/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Bấm để đổi chế độ chơi"
+theme_type_variation = &"ButtonAlt"
+text = "Chế độ: Đợt địch"
+alignment = 0
+
 [node name="BtnGuide" type="Button" parent="MainMenu/Sidebar/VBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -824,3 +840,53 @@ alignment = 1
 
 [node name="Settings" parent="." instance=ExtResource("4_settings")]
 unique_name_in_owner = true
+
+[node name="PlaneCard" type="PanelContainer" parent="MainMenu"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -620.0
+offset_top = -380.0
+offset_right = -64.0
+offset_bottom = -48.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"Card"
+
+[node name="VBox" type="VBoxContainer" parent="MainMenu/PlaneCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlaneName" type="Label" parent="MainMenu/PlaneCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Yakovlev Yak-3"
+
+[node name="PlaneRole" type="Label" parent="MainMenu/PlaneCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Tiêm kích · Liên Xô"
+
+[node name="PlaneSpecs" type="GridContainer" parent="MainMenu/PlaneCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="Sep" type="HSeparator" parent="MainMenu/PlaneCard/VBox"]
+layout_mode = 2
+
+[node name="PlaneGame" type="Label" parent="MainMenu/PlaneCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+text = ""
+autowrap_mode = 3

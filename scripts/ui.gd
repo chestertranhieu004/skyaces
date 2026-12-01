@@ -36,6 +36,13 @@ func _ready() -> void:
 	%BtnGuide.pressed.connect(_show_guide.bind(true))
 	%BtnGuideClose.pressed.connect(_show_guide.bind(false))
 	%BtnQuality.pressed.connect(Game.cycle_quality)
+	%BtnPlane.pressed.connect(Game.cycle_player_plane)
+	%BtnMode.pressed.connect(Game.cycle_game_mode)
+	Game.game_mode_changed.connect(func(_m: Game.GameMode) -> void: _update_mode_text())
+	_update_mode_text()
+	%BtnPlane.gui_input.connect(_on_plane_button_input)
+	Game.player_plane_changed.connect(func(_id: String) -> void: _update_plane_text())
+	_update_plane_text()
 	%BtnSettings.pressed.connect(_open_settings)
 	%BtnSettingsPause.pressed.connect(_open_settings)
 	%Settings.closed.connect(_on_settings_closed)
@@ -55,6 +62,80 @@ func _update_quality_text() -> void:
 	var t: String = "Đồ hoạ: " + q.left(1) + q.substr(1).to_lower()
 	%BtnQuality.text = t
 	%BtnQualityPause.text = t
+
+
+func _update_mode_text() -> void:
+	%BtnMode.text = "Chế độ: " + Game.MODE_NAMES[Game.game_mode]
+
+
+func _update_plane_text() -> void:
+	var info := PlaneCatalog.find(Game.player_plane)
+	%BtnPlane.text = "Máy bay: " + str(info.get("title", Game.player_plane))
+	_update_plane_card()
+
+
+## Thẻ thông số thật (data/plane_specs.json) và hệ số trong game của máy bay đang chọn.
+func _update_plane_card() -> void:
+	var id := Game.player_plane
+	var sp := PlaneCatalog.specs(id)
+	%PlaneName.text = str(PlaneCatalog.find(id).get("title", id))
+	for c in %PlaneSpecs.get_children():
+		c.queue_free()
+	if sp.is_empty():
+		%PlaneRole.text = "Tiêm kích Thế chiến I · không có trong bảng thông số"
+		%PlaneGame.text = "Bay theo thông số chuẩn của game."
+		return
+	%PlaneRole.text = "%s · %s · bản %s" % [sp.get("vai_tro", ""), sp.get("phe", ""), sp.get("phien_ban_so_lieu", "")]
+	var rows := [
+		["Sải cánh / dài", "%s m / %s m" % [_num(sp.get("sai_canh_m")), _num(sp.get("dai_m"))]],
+		["Khối lượng", "%s kg (%s)" % [_num(sp.get("khoi_luong_kg")), sp.get("loai_khoi_luong", "")]],
+		["Động cơ", str(sp.get("dong_co", "—"))],
+		["Tốc độ tối đa", "%s km/h%s" % [_num(sp.get("toc_do_max_kmh")), _alt_text(sp.get("do_cao_toc_do_max_m"))]],
+		["Trần bay / tầm bay", "%s m / %s" % [_num(sp.get("tran_bay_m")), "—" if sp.get("tam_bay_km") == null else _num(sp.get("tam_bay_km")) + " km"]],
+		["Vũ khí", str(sp.get("vu_khi", "—"))],
+	]
+	for r in rows:
+		var k := Label.new()
+		k.theme_type_variation = &"DimLabel"
+		k.text = r[0]
+		var v := Label.new()
+		v.text = r[1]
+		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.custom_minimum_size.x = 360.0
+		%PlaneSpecs.add_child(k)
+		%PlaneSpecs.add_child(v)
+	var st := PlaneCatalog.stats(id)
+	%PlaneGame.text = "Trong game (so với Yak-3): tốc độ ×%.2f · lăn ×%.2f · ngóc ×%.2f · giáp ×%.2f · hoả lực ×%.2f" % [
+		st["speed"], st["roll"], st["pitch"], st["armor"], st["guns"] * st["rate"]]
+
+
+static func _alt_text(v: Variant) -> String:
+	if v == null:
+		return ""
+	return " sát mặt đất" if float(v) <= 0.0 else " ở %s m" % _num(v)
+
+
+static func _num(v: Variant) -> String:
+	if v == null:
+		return "—"
+	var f := float(v)
+	var s := str(int(round(f))) if is_equal_approx(f, round(f)) else ("%.2f" % f).rstrip("0").rstrip(".")
+	# dấu chấm ngăn hàng nghìn kiểu Việt Nam, dấu phẩy thập phân
+	var parts := s.split(".")
+	var ip: String = parts[0]
+	var out := ""
+	while ip.length() > 3:
+		out = "." + ip.right(3) + out
+		ip = ip.left(ip.length() - 3)
+	out = ip + out
+	return out + ("," + parts[1] if parts.size() > 1 else "")
+
+
+func _on_plane_button_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+		Game.cycle_player_plane(-1)
+		%BtnPlane.accept_event()
 
 
 func _fill(c: Color) -> StyleBoxFlat:
@@ -121,6 +202,7 @@ func _on_settings_closed() -> void:
 
 func _show_guide(on: bool) -> void:
 	%Guide.visible = on
+	%PlaneCard.visible = not on
 	if on:
 		%Settings.visible = false
 		%BtnGuideClose.grab_focus()

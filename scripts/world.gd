@@ -1,7 +1,7 @@
 class_name World
 extends Node3D
 ## Sinh thế giới thủ tục: đảo 12×12 km (đồng ruộng, sông hồ, núi), sân bay dã chiến,
-## rừng cây, làng mạc và mây. Cung cấp terrain_h() để tra độ cao địa hình.
+## rừng cây, làng mạc và mây. Khi có dữ liệu chiến trường, rừng và làng dùng mô hình thật (Countryside). Cung cấp terrain_h() để tra độ cao địa hình.
 
 const SIZE := 12000.0
 const SEG := 300
@@ -11,6 +11,9 @@ const FIELD_H := 6.0          ## độ cao sân bay
 const RUNWAY_LEN := 720.0
 const RUNWAY_W := 36.0
 const ARENA_R := 5200.0       ## bán kính vùng chiến sự
+## Chiến trường mặt trận (assets/battlefield, 2,4 × 2,4 km) đặt phía bắc sân bay, tâm tại đây.
+const BATTLEFIELD_POS := Vector3(0.0, 20.0, 3000.0)
+const BATTLEFIELD_BLEND := 700.0   ## địa hình cũ chuyển dần về độ cao mép chiến trường trong khoảng này
 
 @export var terrain_seed := 1917
 @export var tree_count := 5200
@@ -18,6 +21,11 @@ const ARENA_R := 5200.0       ## bán kính vùng chiến sự
 @export var tree_view_distance := 3500.0   ## cây xa hơn khoảng này không được vẽ (theo từng khối 1.5 km)
 
 var heights := PackedFloat32Array()
+var battlefield: Battlefield
+var countryside: Countryside
+var villages: Array[Vector3] = []   ## làng: (x, z, bán kính)
+var farms: Array[Vector3] = []      ## trang trại lẻ: (x, z, bán kính)
+var _forest := PackedFloat32Array() ## mức rừng 0..1 trên lưới địa hình (HN × HN); rỗng = không phủ rừng
 
 var _n_base := FastNoiseLite.new()
 var _n_mount := FastNoiseLite.new()
@@ -34,13 +42,50 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_setup_noise()
+	_load_battlefield()
 	_build_heights()
+	if battlefield:
+		_plan_villages()
+		_build_forest_map()
 	_build_terrain_mesh()
 	_build_water()
 	_build_airfield()
-	_build_trees()
-	_build_villages()
+	if battlefield == null:
+		_build_trees()      # dự phòng khi thiếu mô hình chiến trường: cây khối đơn giản
+		_build_villages()
 	_build_clouds()
+	if battlefield:
+		battlefield.build(Game.quality)
+		countryside = Countryside.new()
+		countryside.name = "Countryside"
+		add_child(countryside)
+		countryside.setup(self, battlefield)
+		countryside.set_far_distance(tree_view_distance)
+		countryside.build(Game.quality)
+
+
+func _load_battlefield() -> void:
+	battlefield = Battlefield.new()
+	battlefield.name = "Battlefield"
+	battlefield.position = BATTLEFIELD_POS
+	if not battlefield.load_data():
+		battlefield.free()
+		battlefield = null
+		return
+	add_child(battlefield)
+
+
+## Mức đồ hoạ cho chiến trường (khoảng nhìn cây, vật nhỏ, địa hình chi tiết).
+func set_battlefield_quality(q: int) -> void:
+	if battlefield:
+		battlefield.apply_quality(q)
+	if countryside:
+		countryside.apply_quality(q)
+
+
+## Điểm (x, z) có nằm trong chiến trường (nới thêm `margin` mét) không.
+func in_battlefield(x: float, z: float, margin := 0.0) -> bool:
+	return battlefield != null and battlefield.rect().grow(margin).has_point(Vector2(x, z))
 
 
 # ---------------------------------------------------------------- địa hình
@@ -73,6 +118,18 @@ func raw_height(x: float, z: float) -> float:
 	var d := Vector2(x * 1.25, z * 0.62).length()
 	var t := clampf((d - 430.0) / 650.0, 0.0, 1.0)
 	h = lerpf(FIELD_H, h, t * t * (3.0 - 2.0 * t))
+	# chiến trường: bên trong hạ lưới thô xuống dưới địa hình chi tiết, bên ngoài nối dần về mép
+	if battlefield:
+		var r := battlefield.rect()
+		var q := Vector2(x, z)
+		var cq := q.clamp(r.position, r.end)
+		var target := battlefield.edge_height(x, z)
+		if r.has_point(q):
+			var inside := minf(minf(q.x - r.position.x, r.end.x - q.x), minf(q.y - r.position.y, r.end.y - q.y))
+			h = target - 8.0 * clampf(inside / 40.0, 0.0, 1.0)
+		else:
+			var t2 := clampf(q.distance_to(cq) / BATTLEFIELD_BLEND, 0.0, 1.0)
+			h = lerpf(target, h, t2 * t2 * (3.0 - 2.0 * t2))
 	# biên đảo chìm xuống biển
 	var e := clampf((SIZE * 0.5 - maxf(absf(x), absf(z))) / 900.0, 0.0, 1.0)
 	return lerpf(-25.0, h, e)
@@ -87,6 +144,15 @@ func _build_heights() -> void:
 
 ## Độ cao địa hình tại (x, z) — nội suy đúng theo tam giác của lưới.
 func terrain_h(x: float, z: float) -> float:
+	if battlefield:
+		var hb := battlefield.height_at(x, z)
+		if not is_nan(hb):
+			return hb
+	return grid_h(x, z)
+
+
+## Độ cao lưới địa hình thô (không tính chiến trường); nhanh hơn terrain_h, dùng khi rải cây.
+func grid_h(x: float, z: float) -> float:
 	var fx := (x + SIZE * 0.5) / CELL
 	var fz := (z + SIZE * 0.5) / CELL
 	if fx < 0.0 or fz < 0.0 or fx >= SEG or fz >= SEG:
@@ -144,6 +210,8 @@ func _build_terrain_mesh() -> void:
 				c = fields[k]
 				if h > 200.0:
 					c = c.lerp(Color("4a6430"), clampf((h - 200.0) / 200.0, 0.0, 1.0))
+			if not _forest.is_empty():
+				c = c.lerp(Color("24381c"), _forest[i] * 0.95)   # nền rừng: nhìn xa vẫn thấy kín
 			var f := 0.9 + n * 0.25
 			colors[i] = Color(c.r * f, c.g * f, c.b * f)
 	var idx := PackedInt32Array()
@@ -288,6 +356,8 @@ func _multimesh(mesh: Mesh, items: Array, name_: String, shadows := false) -> vo
 ## Đổi tầm nhìn của cây (theo khối) lúc đang chạy.
 func set_tree_view_distance(d: float) -> void:
 	tree_view_distance = d
+	if countryside:
+		countryside.set_far_distance(d)
 	for group in ["TreesRound", "TreesConifer"]:
 		var root := get_node_or_null(group)
 		if root:
@@ -354,7 +424,7 @@ func _build_trees() -> void:
 		tries += 1
 		var x := _rng.randf_range(-0.5, 0.5) * (SIZE - 1600.0)
 		var z := _rng.randf_range(-0.5, 0.5) * (SIZE - 1600.0)
-		if Vector2(x * 1.25, z * 0.62).length() < 700.0:
+		if Vector2(x * 1.25, z * 0.62).length() < 700.0 or in_battlefield(x, z, 120.0):
 			continue
 		var h := terrain_h(x, z)
 		if h < 3.0 or h > 520.0:
@@ -394,7 +464,7 @@ func _build_villages() -> void:
 		var cx := _rng.randf_range(-4500, 4500)
 		var cz := _rng.randf_range(-4500, 4500)
 		var h0 := terrain_h(cx, cz)
-		if h0 < 4.0 or h0 > 160.0 or Vector2(cx, cz).length() < 900.0:
+		if h0 < 4.0 or h0 > 160.0 or Vector2(cx, cz).length() < 900.0 or in_battlefield(cx, cz, 200.0):
 			continue
 		for k in _rng.randi_range(6, 17):
 			var x := cx + _rng.randf_range(-80, 80)
@@ -417,6 +487,102 @@ func _build_villages() -> void:
 	roof.material = _vc_mat()
 	_multimesh(box, walls, "Houses", true)
 	_multimesh(roof, roofs, "Roofs", true)
+
+
+# ---------------------------------------------------------------- rừng & làng (mô hình thật)
+## Chọn vị trí làng và trang trại (trước khi dựng bản đồ rừng để chừa khoảng trống).
+func _plan_villages() -> void:
+	_rng.seed = 7
+	for k in 2000:
+		if villages.size() >= 70:
+			break
+		var x := _rng.randf_range(-4800.0, 4800.0)
+		var z := _rng.randf_range(-4800.0, 4800.0)
+		if not _site_ok(x, z, 340.0, 1100.0, 300.0, 70.0):
+			continue
+		if _too_close(x, z, villages, 520.0):
+			continue
+		villages.append(Vector3(x, z, _rng.randf_range(65.0, 135.0)))
+	for k in 2000:
+		if farms.size() >= 140:
+			break
+		var x := _rng.randf_range(-5000.0, 5000.0)
+		var z := _rng.randf_range(-5000.0, 5000.0)
+		if not _site_ok(x, z, 320.0, 1000.0, 120.0, 30.0):
+			continue
+		if _too_close(x, z, villages, 260.0) or _too_close(x, z, farms, 220.0):
+			continue
+		farms.append(Vector3(x, z, 30.0))
+
+
+func _site_ok(x: float, z: float, max_h: float, airfield_r: float, bf_margin: float, probe: float) -> bool:
+	var h := terrain_h(x, z)
+	if h < 5.0 or h > max_h:
+		return false
+	if Vector2(x * 1.25, z * 0.62).length() < airfield_r or in_battlefield(x, z, bf_margin):
+		return false
+	for o: Vector2 in [Vector2(probe, 0), Vector2(-probe, 0), Vector2(0, probe), Vector2(0, -probe)]:
+		var h2 := terrain_h(x + o.x, z + o.y)
+		if h2 < 3.0 or absf(h2 - h) > probe * 0.4:
+			return false   # dốc quá hoặc sát sông
+	return true
+
+
+static func _too_close(x: float, z: float, list: Array[Vector3], d: float) -> bool:
+	for v in list:
+		if Vector2(v.x - x, v.y - z).length() < d + v.z:
+			return true
+	return false
+
+
+## Bản đồ rừng: phủ phần lớn đất liền, chừa sân bay, chiến trường, sông, núi cao, làng và trang trại.
+func _build_forest_map() -> void:
+	_forest.resize(HN * HN)
+	for iz in HN:
+		for ix in HN:
+			var i := iz * HN + ix
+			var x := -SIZE * 0.5 + ix * CELL
+			var z := -SIZE * 0.5 + iz * CELL
+			var h := heights[i]
+			var a := 0.0
+			if h >= 3.0 and not in_battlefield(x, z, 10.0):
+				# phủ gần kín: chỉ chừa vài trảng cỏ nhỏ nơi nhiễu thấp nhất
+				a = smoothstep(-0.6, -0.45, _n_forest.get_noise_2d(x, z))
+				a *= 1.0 - smoothstep(520.0, 620.0, h)   # tới sát mép tuyết
+				a *= smoothstep(850.0, 1050.0, Vector2(x * 1.25, z * 0.62).length())
+				var slope := absf(_hcell(ix + 1, iz) - _hcell(ix - 1, iz)) + absf(_hcell(ix, iz + 1) - _hcell(ix, iz - 1))
+				a *= 1.0 - smoothstep(2.2, 3.2, slope / (2.0 * CELL))
+				if _hcell(ix + 1, iz) < 2.0 or _hcell(ix - 1, iz) < 2.0 or _hcell(ix, iz + 1) < 2.0 or _hcell(ix, iz - 1) < 2.0:
+					a = 0.0   # bờ sông/biển
+			_forest[i] = a
+	for list in [villages, farms]:
+		for v: Vector3 in list:
+			var r := v.z + 60.0
+			for iz in range(maxi(0, int((v.y - r + SIZE * 0.5) / CELL)), mini(SEG, int((v.y + r + SIZE * 0.5) / CELL) + 1) + 1):
+				for ix in range(maxi(0, int((v.x - r + SIZE * 0.5) / CELL)), mini(SEG, int((v.x + r + SIZE * 0.5) / CELL) + 1) + 1):
+					var d := Vector2(-SIZE * 0.5 + ix * CELL - v.x, -SIZE * 0.5 + iz * CELL - v.y).length()
+					_forest[iz * HN + ix] *= smoothstep(v.z + 15.0, v.z + 60.0, d)
+
+
+## Mức rừng 0..1 tại (x, z) (nội suy từ lưới).
+func forest_at(x: float, z: float) -> float:
+	if _forest.is_empty():
+		return 0.0
+	var fx := (x + SIZE * 0.5) / CELL
+	var fz := (z + SIZE * 0.5) / CELL
+	if fx < 0.0 or fz < 0.0 or fx >= SEG or fz >= SEG:
+		return 0.0
+	var ix := int(fx)
+	var iz := int(fz)
+	var tx := fx - ix
+	var tz := fz - iz
+	var i := iz * HN + ix
+	return lerpf(lerpf(_forest[i], _forest[i + 1], tx), lerpf(_forest[i + HN], _forest[i + HN + 1], tx), tz)
+
+
+## Thiên hướng cây lá kim (-0.4..0.4) để rừng có mảng thông và mảng cây lá rộng.
+func forest_mix(x: float, z: float) -> float:
+	return _n_detail.get_noise_2d(x * 0.25 + 900.0, z * 0.25) * 0.8
 
 
 # ---------------------------------------------------------------- mây

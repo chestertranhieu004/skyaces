@@ -67,6 +67,9 @@ script = ExtResource("5_sfx")
 [node name="Player" parent="." unique_id=2017563836 instance=ExtResource("7_player")]
 process_mode = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.019825697, -0.0042173862, 0.013457298)
+max_thrust = 3300.0
+pitch_rate = 1.3
+roll_rate = 3.3
 
 [node name="Enemies" type="Node3D" parent="." unique_id=154638612]
 process_mode = 1

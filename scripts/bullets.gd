@@ -8,11 +8,15 @@ const LIFE := 1.5
 const HIT_R := 3.9
 const COL_PLAYER := Color(1.0, 0.85, 0.45)
 const COL_ENEMY := Color(1.0, 0.42, 0.22)
+const OWNER_PLAYER := 0
+const OWNER_ENEMY := 1
+const OWNER_ALLY := 2   ## máy bay đồng minh (chế độ đồng đội)
 
 var _p := PackedVector3Array()
 var _v := PackedVector3Array()
 var _life := PackedFloat32Array()
 var _owner := PackedInt32Array()
+var _dmg := PackedFloat32Array()   ## sát thương mỗi viên; < 0: mặc định theo phe bắn
 var _next := 0
 
 
@@ -26,6 +30,7 @@ func _ready() -> void:
 	_life.resize(MAX)
 	_life.fill(0.0)
 	_owner.resize(MAX)
+	_dmg.resize(MAX)
 	var box := BoxMesh.new()
 	box.size = Vector3(0.09, 0.09, 7.0)
 	var mat := StandardMaterial3D.new()
@@ -43,19 +48,25 @@ func _ready() -> void:
 	custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5))
 
 
-## owner_id: 0 = người chơi, 1 = địch
-func fire(pos: Vector3, dir: Vector3, carrier_vel: Vector3, owner_id: int) -> void:
+## owner_id: OWNER_PLAYER, OWNER_ENEMY hoặc OWNER_ALLY.
+## damage: sát thương mỗi viên (theo hoả lực mẫu máy bay); < 0 = mặc định (người chơi: damage_per_hit, địch: theo đợt).
+func fire(pos: Vector3, dir: Vector3, carrier_vel: Vector3, owner_id: int, damage := -1.0) -> void:
 	var i := _next
 	_next = (_next + 1) % MAX
 	_p[i] = pos
 	_v[i] = dir * Game.BULLET_SPEED + carrier_vel
 	_life[i] = LIFE
 	_owner[i] = owner_id
+	_dmg[i] = damage
 
 
 func clear() -> void:
 	_life.fill(0.0)
 	multimesh.visible_instance_count = 0
+
+
+func _enemy_dmg(i: int) -> float:
+	return _dmg[i] if _dmg[i] >= 0.0 else Game.balance.enemy_damage(Game.wave)
 
 
 static func seg_hits_sphere(a: Vector3, b: Vector3, c: Vector3, r: float) -> bool:
@@ -79,17 +90,25 @@ func _process(delta: float) -> void:
 		_life[i] -= delta
 		var hit := _life[i] <= 0.0
 		if not hit:
-			if _owner[i] == 0:
+			if _owner[i] != OWNER_ENEMY:
 				for e in Game.enemies:
 					if e.dead or e.falling:
 						continue
-					if seg_hits_sphere(a, b, e.hit_center(), HIT_R):
-						e.hit(Game.player.damage_per_hit, b)
+					if seg_hits_sphere(a, b, e.hit_center(), HIT_R * e.size_k):
+						e.hit(_dmg[i] if _dmg[i] >= 0.0 else Game.player.damage_per_hit, b, _owner[i] == OWNER_PLAYER)
 						hit = true
 						break
 			elif Game.player.alive and seg_hits_sphere(a, b, Game.player.hit_center(), HIT_R * 0.85):
-				Game.player.damage(Game.balance.enemy_damage(Game.wave), b)
+				Game.player.damage(_enemy_dmg(i) / Game.player_armor, b)
 				hit = true
+			else:
+				for al in Game.allies:
+					if al.dead or al.falling:
+						continue
+					if seg_hits_sphere(a, b, al.hit_center(), HIT_R * al.size_k):
+						al.hit(_enemy_dmg(i) * Game.balance.ally_damage_taken, b, false)
+						hit = true
+						break
 			if not hit:
 				var gh := Game.terrain_h(b.x, b.z)
 				if b.y < maxf(gh, 0.0):
@@ -102,6 +121,6 @@ func _process(delta: float) -> void:
 		var dir := _v[i].normalized()
 		var up := Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT
 		multimesh.set_instance_transform(k, Transform3D(Basis.looking_at(dir, up), b))
-		multimesh.set_instance_color(k, COL_PLAYER if _owner[i] == 0 else COL_ENEMY)
+		multimesh.set_instance_color(k, COL_ENEMY if _owner[i] == OWNER_ENEMY else COL_PLAYER)
 		k += 1
 	multimesh.visible_instance_count = k

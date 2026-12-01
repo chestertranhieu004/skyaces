@@ -145,6 +145,15 @@ func _draw() -> void:
 			draw_colored_polygon(tri, RED)
 			_text(ap - Vector2(cos(ang), sin(ang)) * 26.0, "%.1f km" % (d / 1000.0), RED, 13)
 
+	# --- đánh dấu đồng minh (chế độ đồng đội): hình thoi xanh nhỏ ---
+	for al in Game.allies:
+		if not al.is_active() or cam.is_position_behind(al.position):
+			continue
+		var sa := cam.unproject_position(al.position + Vector3.UP * 4.0)
+		var da := al.position.distance_to(pos)
+		var ra := clampf(1600.0 / maxf(da, 1.0), 5.0, 12.0)
+		draw_polyline(PackedVector2Array([sa + Vector2(0, -ra), sa + Vector2(ra, 0), sa + Vector2(0, ra), sa + Vector2(-ra, 0), sa + Vector2(0, -ra)]), GREEN, 1.5, true)
+
 	# --- radar ---
 	var R := 78.0
 	var rc := Vector2(W - R - 20.0, H - R - 20.0)
@@ -162,6 +171,9 @@ func _draw() -> void:
 	for e in Game.enemies:
 		if not e.dead:
 			_blip(rc, R, Vector2(e.position.x - pos.x, e.position.z - pos.z), fh, rg, Color(0.55, 0.55, 0.55) if e.falling else RED, 4.0 if e.position.y > pos.y + 100.0 else 3.0, false)
+	for al in Game.allies:
+		if al.is_active():
+			_blip(rc, R, Vector2(al.position.x - pos.x, al.position.z - pos.z), fh, rg, GREEN, 3.0, false)
 	draw_colored_polygon(PackedVector2Array([rc + Vector2(0, -7), rc + Vector2(-5, 5), rc + Vector2(5, 5)]), BRASS)
 	_text(rc + Vector2(0, -R - 10), "Radar 3 km", Color(INK, 0.75), 13)
 

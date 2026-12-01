@@ -1,7 +1,8 @@
 class_name PlaneVisual
 extends Node3D
-## Bọc mô hình sopwith_camel.glb: tạo trục quay cho cánh quạt và bánh lái hướng,
-## thêm đĩa mờ khi cánh quạt quay nhanh, đổi màu sơn cho phe địch.
+## Bọc mô hình máy bay (mặc định sopwith_camel.glb, đổi bằng model_id theo PlaneCatalog):
+## tạo trục quay cho cánh quạt (một hoặc nhiều động cơ) và bánh lái hướng,
+## thêm đĩa mờ khi cánh quạt quay nhanh, đổi màu sơn cho phe địch (chỉ mô hình Sopwith).
 ## Quy ước: mũi máy bay hướng +Z, trục Y hướng lên, cánh phải là -X.
 
 const ENEMY_COLORS := {
@@ -13,12 +14,21 @@ static var _enemy_mats := {}
 @export var enemy_livery := false
 ## Chỉ máy bay người chơi: tạo buồng lái (scenes/cockpit.tscn) cho góc nhìn thứ nhất.
 @export var has_cockpit := false
+## Mã mẫu máy bay trong PlaneCatalog; "" = giữ mô hình có sẵn trong plane.tscn (Sopwith Camel).
+@export var model_id := ""
 
-var prop_pivot: Node3D
+signal model_changed
+
+var prop_pivot: Node3D   ## cánh quạt đầu tiên (giữ để tương thích)
 var rudder_pivot: Node3D
 var blades: Node3D
 var pilot: Node3D
 var disc: MeshInstance3D
+var canopy: Node3D
+var cockpit_rim: Node3D   ## viền da quanh buồng lái (chỉ nhìn từ ngoài; I-16 mới)
+var _props: Array[Node3D] = []   ## trục quay của từng cánh quạt
+var _blades: Array[Node3D] = []
+var _discs: Array[MeshInstance3D] = []
 var bounds := AABB()   ## khung bao của toàn bộ máy bay (hệ toạ độ của PlaneVisual)
 var cockpit: CockpitView
 var fuselage: Node3D
@@ -30,23 +40,89 @@ var _disc_mat: StandardMaterial3D
 
 
 func _ready() -> void:
+	if model_id != "":
+		_swap_model(model_id)
+	_setup()
+
+
+## Đổi mẫu máy bay lúc đang chạy (ví dụ chọn máy bay ở menu). Phát model_changed khi xong.
+func set_model(id: String) -> void:
+	if id == model_id:
+		return
+	var was_on := _cockpit_on
+	set_cockpit_view(false)
+	if cockpit:
+		cockpit.queue_free()
+		cockpit = null
+	model_id = id
+	_swap_model(id)
+	_setup()
+	set_cockpit_view(was_on)
+	model_changed.emit()
+
+
+func _swap_model(id: String) -> void:
+	var info := PlaneCatalog.find(id)
+	if info.is_empty():
+		push_warning("PlaneVisual: không có mẫu máy bay '%s'" % id)
+		return
+	var ps := load(info["model"]) as PackedScene
+	if ps == null:
+		push_warning("PlaneVisual: không tải được %s" % info["model"])
+		return
+	var old := model
+	var m := ps.instantiate() as Node3D
+	m.name = "Model"
+	if old:
+		remove_child(old)
+		old.queue_free()
+	add_child(m)
+	model = m
+
+
+func _setup() -> void:
+	_props.clear()
+	_blades.clear()
+	_discs.clear()
+	prop_pivot = null
+	blades = null
+	disc = null
+	rudder_pivot = null
 	bounds = aabb_of(model, self)
-	var prop := model.find_child("Propeller", true, false) as Node3D
-	if prop:
+	# "Propeller" (một động cơ) hoặc "PropellerL"/"PropellerR" (hai động cơ); máy bay phản lực không có.
+	for n in model.find_children("Propeller*", "Node3D", true, false):
+		if not (n.name == &"Propeller" or n.name == &"PropellerL" or n.name == &"PropellerR"):
+			continue
+		var prop := n as Node3D
 		var b := aabb_of(prop, prop.get_parent() as Node3D)
-		prop_pivot = _make_pivot(prop, b.get_center())
-		blades = prop
-		_add_disc(b)
+		# Mô hình WW2 đặt gốc nút ngay tại trục (cánh 3 lá lệch tâm khung bao); Sopwith gốc ở 0 thì dùng tâm khung bao.
+		var c := b.get_center()
+		if prop.position != Vector3.ZERO:
+			c = Vector3(prop.position.x, prop.position.y, c.z)
+		var piv := _make_pivot(prop, c)
+		_props.append(piv)
+		_blades.append(prop)
+		_discs.append(_add_disc(b, piv))
+	if not _props.is_empty():
+		prop_pivot = _props[0]
+		blades = _blades[0]
+		disc = _discs[0]
 	var rud := model.find_child("Rudder", true, false) as Node3D
 	if rud:
 		var b2 := aabb_of(rud, rud.get_parent() as Node3D)
 		rudder_pivot = _make_pivot(rud, Vector3(0.0, b2.get_center().y, b2.end.z))
 	pilot = model.find_child("Pilot", true, false) as Node3D
 	fuselage = model.find_child("Fuselage", true, false) as Node3D
+	canopy = model.find_child("Canopy", false, false) as Node3D
+	cockpit_rim = model.find_child("CockpitRim", false, false) as Node3D
 	if has_cockpit:
 		cockpit = (load("res://scenes/cockpit.tscn") as PackedScene).instantiate() as CockpitView
+		var info := PlaneCatalog.find(model_id)
+		if not info.is_empty():
+			cockpit.model_path = info.get("cockpit", "")
+		cockpit.exterior = model
 		add_child(cockpit)
-	if enemy_livery:
+	if enemy_livery and model_id == "":   # mô hình WW2 đã có sẵn màu sơn riêng
 		_apply_enemy_livery()
 
 
@@ -80,26 +156,29 @@ func _make_pivot(node: Node3D, pivot_pos: Vector3) -> Node3D:
 	return pivot
 
 
-func _add_disc(b: AABB) -> void:
+func _add_disc(b: AABB, pivot: Node3D) -> MeshInstance3D:
 	var cm := CylinderMesh.new()
-	cm.top_radius = maxf(b.size.x, b.size.y) * 0.5
+	var c := pivot.position   # bán kính đĩa = khoảng xa nhất từ trục tới mép khung bao
+	cm.top_radius = maxf(maxf(c.x - b.position.x, b.end.x - c.x), maxf(c.y - b.position.y, b.end.y - c.y))
 	cm.bottom_radius = cm.top_radius
 	cm.height = 0.004
 	cm.radial_segments = 40
 	cm.rings = 1
-	_disc_mat = StandardMaterial3D.new()
-	_disc_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_disc_mat.albedo_color = Color(0.23, 0.16, 0.09, 0.0)
-	_disc_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if _disc_mat == null:
+		_disc_mat = StandardMaterial3D.new()
+		_disc_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_disc_mat.albedo_color = Color(0.23, 0.16, 0.09, 0.0)
+		_disc_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cm.material = _disc_mat
-	disc = MeshInstance3D.new()
-	disc.name = "PropDisc"
-	disc.mesh = cm
-	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	disc.rotation.x = PI * 0.5
-	prop_pivot.get_parent().add_child(disc)
-	disc.position = prop_pivot.position + Vector3(0, 0, 0.02)
-	disc.visible = false
+	var d := MeshInstance3D.new()
+	d.name = String(pivot.name) + "Disc"
+	d.mesh = cm
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	d.rotation.x = PI * 0.5
+	pivot.get_parent().add_child(d)
+	d.position = pivot.position + Vector3(0, 0, 0.02)
+	d.visible = false
+	return d
 
 
 func _apply_enemy_livery() -> void:
@@ -123,12 +202,13 @@ func _apply_enemy_livery() -> void:
 
 ## rpm: tốc độ quay cánh quạt (rad/s); rudder: góc bánh lái (rad).
 func animate(rpm: float, rudder: float, delta: float) -> void:
-	if prop_pivot:
-		prop_pivot.rotation.z = fmod(prop_pivot.rotation.z + rpm * delta, TAU)
-	if blades:
-		blades.visible = rpm < 28.0
-	if disc:
-		disc.visible = rpm > 12.0
+	for piv in _props:
+		piv.rotation.z = fmod(piv.rotation.z + rpm * delta, TAU)
+	for b in _blades:
+		b.visible = rpm < 28.0
+	for d in _discs:
+		d.visible = rpm > 12.0
+	if _disc_mat:
 		_disc_mat.albedo_color.a = clampf((rpm - 12.0) / 40.0, 0.0, 0.25)
 	if rudder_pivot:
 		rudder_pivot.rotation.y = lerpf(rudder_pivot.rotation.y, rudder, minf(1.0, delta * 8.0))
@@ -154,3 +234,7 @@ func set_cockpit_view(on: bool) -> void:
 		cockpit.visible = on
 		if fuselage:
 			fuselage.visible = not on
+		if canopy:   # mô hình buồng lái đã có kính chắn gió riêng
+			canopy.visible = not on
+		if cockpit_rim:   # nằm sát mắt phi công, che mất bảng đồng hồ
+			cockpit_rim.visible = not on

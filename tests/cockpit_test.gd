@@ -33,6 +33,7 @@ func _needle(name: String) -> float:
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("user://ui_shots")
+	Game.player_plane = "sopwith_camel"   # bài test này dành cho buồng lái Sopwith (không lưu cfg)
 	_main = MAIN.instantiate()
 	add_child(_main)
 	await _wait(5)
