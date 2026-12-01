@@ -14,6 +14,8 @@ const SUN_DIR := Vector3(0.45, 0.62, -0.64)
 @onready var enemies_root: Node3D = $Enemies
 @onready var ui: UI = $UI
 @onready var sun: DirectionalLight3D = $Sun
+@onready var world_env: WorldEnvironment = $WorldEnvironment
+@onready var world: World = $World
 
 var _wave_t := 0.0
 var _between := true
@@ -27,7 +29,40 @@ func _ready() -> void:
 	ui.start_requested.connect(start_game)
 	ui.resume_requested.connect(func() -> void: set_paused(false))
 	ui.quit_requested.connect(go_to_menu)
+	Game.quality_changed.connect(apply_quality)
+	apply_quality(Game.quality)
 	go_to_menu()
+
+
+## Áp dụng mức chất lượng đồ hoạ (GPU yếu: chọn THẤP).
+func apply_quality(q: Game.Quality) -> void:
+	var vp := get_viewport()
+	var env := world_env.environment
+	match q:
+		Game.Quality.LOW:
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+			vp.scaling_3d_scale = 0.67
+			env.glow_enabled = false
+			sun.shadow_enabled = false
+			world.set_clouds_visible(false)
+			world.set_tree_view_distance(2000.0)
+		Game.Quality.MEDIUM:
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+			vp.scaling_3d_scale = 0.85
+			env.glow_enabled = true
+			sun.shadow_enabled = true
+			world.set_clouds_visible(true)
+			world.set_tree_view_distance(3000.0)
+		_:
+			vp.msaa_3d = Viewport.MSAA_2X
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+			vp.scaling_3d_scale = 1.0
+			env.glow_enabled = true
+			sun.shadow_enabled = true
+			world.set_clouds_visible(true)
+			world.set_tree_view_distance(3500.0)
 
 
 func go_to_menu() -> void:

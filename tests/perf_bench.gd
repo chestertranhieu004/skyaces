@@ -32,7 +32,12 @@ func _ready() -> void:
 		Game.aim.sensitivity = 0.0
 	main.start_game(Game.StartMode.AIR)
 	main._wave_t = 999.0
-	await _measure("idle_flight", 3.0, false)
+	var q0 := Game.quality
+	for q in [Game.Quality.HIGH, Game.Quality.MEDIUM, Game.Quality.LOW]:
+		Game.set_quality(q)
+		await _measure("warmup", 1.5, false)
+		await _measure("idle_flight_q" + Game.QUALITY_NAMES[q], 3.0, false)
+	Game.set_quality(q0)
 	print("[PERF] window=%s draw_calls=%d primitives=%d" % [str(DisplayServer.window_get_size()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 
 	# 3) giao chiến: 7 địch trước mặt, bắn liên tục trúng địch (nhiều tia lửa)

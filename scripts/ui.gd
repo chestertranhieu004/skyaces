@@ -29,12 +29,22 @@ func _ready() -> void:
 	%BtnQuit.pressed.connect(func() -> void: quit_requested.emit())
 	%BtnMenu.pressed.connect(func() -> void: quit_requested.emit())
 	%BtnExit.pressed.connect(func() -> void: get_tree().quit())
+	%BtnQuality.pressed.connect(Game.cycle_quality)
+	%BtnQualityPause.pressed.connect(Game.cycle_quality)
+	Game.quality_changed.connect(func(_q: Game.Quality) -> void: _update_quality_text())
+	_update_quality_text()
 	Game.message.connect(_on_message)
 	_hp_fill = _fill(Color(0.5, 0.68, 0.33))
 	_heat_fill = _fill(Color(0.88, 0.45, 0.2))
 	%Health.add_theme_stylebox_override("fill", _hp_fill)
 	%Heat.add_theme_stylebox_override("fill", _heat_fill)
 	%MessageBox.modulate.a = 0.0
+
+
+func _update_quality_text() -> void:
+	var t: String = "ĐỒ HOẠ: " + Game.QUALITY_NAMES[Game.quality]
+	%BtnQuality.text = t
+	%BtnQualityPause.text = t
 
 
 func _fill(c: Color) -> StyleBoxFlat:

@@ -97,6 +97,21 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check("H_wave_heal", is_equal_approx(Game.player.health, 40.0 + Game.balance.wave_clear_heal), "hp=%.1f (trước %.1f)" % [Game.player.health, hp0])
 
+	# I: chất lượng đồ hoạ: đổi, áp dụng, lưu
+	var q0 := Game.quality
+	Game.set_quality(Game.Quality.LOW)
+	var env: Environment = main.get_node("WorldEnvironment").environment
+	_check("I_low_applied", not env.glow_enabled and not main.get_node("Sun").shadow_enabled and get_viewport().msaa_3d == Viewport.MSAA_DISABLED and not main.get_node("World/Clouds").visible)
+	_check("I_button_text", ui.get_node("%BtnQuality").text == "ĐỒ HOẠ: THẤP", ui.get_node("%BtnQuality").text)
+	var cfg := ConfigFile.new()
+	cfg.load(Game.SAVE_PATH)
+	_check("I_saved", int(cfg.get_value("settings", "quality", -1)) == Game.Quality.LOW)
+	Game.cycle_quality()
+	_check("I_cycle_medium", Game.quality == Game.Quality.MEDIUM and env.glow_enabled and main.get_node("World/Clouds").visible)
+	Game.set_quality(Game.Quality.HIGH)
+	_check("I_high_applied", get_viewport().msaa_3d == Viewport.MSAA_2X and main.get_node("Sun").shadow_enabled)
+	Game.set_quality(q0)
+
 	main.go_to_menu()
 	_check("F_back_to_menu", Game.state == Game.State.MENU and ui.main_menu.visible)
 	print("[P2TEST] DONE fails=%d" % _fails)

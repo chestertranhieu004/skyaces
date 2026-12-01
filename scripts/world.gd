@@ -285,6 +285,22 @@ func _multimesh(mesh: Mesh, items: Array, name_: String, shadows := false) -> vo
 	add_child(mmi)
 
 
+## Đổi tầm nhìn của cây (theo khối) lúc đang chạy.
+func set_tree_view_distance(d: float) -> void:
+	tree_view_distance = d
+	for group in ["TreesRound", "TreesConifer"]:
+		var root := get_node_or_null(group)
+		if root:
+			for mmi: GeometryInstance3D in root.get_children():
+				mmi.visibility_range_end = d
+
+
+func set_clouds_visible(v: bool) -> void:
+	var c := get_node_or_null("Clouds") as Node3D
+	if c:
+		c.visible = v
+
+
 ## Như _multimesh nhưng chia theo lưới `chunk` mét, mỗi khối có giới hạn tầm nhìn riêng.
 func _multimesh_chunked(mesh: Mesh, items: Array, name_: String, chunk: float, view_dist: float) -> void:
 	var groups := {}
